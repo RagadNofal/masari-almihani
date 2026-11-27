@@ -1,0 +1,1092 @@
+/* =========================================================
+   ملف المنطق – app.js
+   الموقع صفحة واحدة طويلة على شكل رحلة:
+   الرئيسية ← الاختبار ← النتيجة ← دليل التخصصات ← مدارس سحاب
+   - GSAP + ScrollTrigger: حركات السكرول وطبقات البارالاكس.
+   - الشخصية «مُرشدة» ترافق الزائر وتغيّر وضعيتها حسب القسم.
+   كل النصوص والأسئلة موجودة في data.js، والرسومات في scenes.js
+   ========================================================= */
+
+(function () {
+  "use strict";
+
+  /* ---------- أدوات مساعدة ---------- */
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hasGSAP = !!(window.gsap && window.ScrollTrigger);
+  if (hasGSAP) gsap.registerPlugin(ScrollTrigger, window.ScrollToPlugin || {});
+
+  let currentKey = "home"; // القسم الظاهر حاليًا (home / quiz / result / btec / field / schools)
+
+  const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`;
+  const fieldStyle = (f) => `--c:${f.color};--c-soft:${f.soft};--c-ink:${f.ink}`;
+  // أيقونة التخصص: صورة مرسومة إن وُجدت (iconImage)، وإلا أيقونة Lucide
+  const fieldIcon = (f) => (f.iconImage ? `<img src="${f.iconImage}" alt="">` : icon(f.icon));
+  const iconClass = (f) => (f.iconImage ? " is-img" : "");
+  const refreshIcons = () => { if (window.lucide) window.lucide.createIcons(); };
+  const siteUrl = () => SITE.url || location.href.split("#")[0];
+
+  function shuffle(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // سكرول ناعم إلى قسم معيّن، ثم تنفيذ دالة عند الوصول
+  function scrollToTarget(target, onDone) {
+    const el = typeof target === "string" ? $(target) : target;
+    if (!el) return;
+    if (hasGSAP && window.ScrollToPlugin && !reducedMotion) {
+      gsap.to(window, { duration: 1.2, ease: "power2.inOut", scrollTo: { y: el, autoKill: false }, onComplete: onDone });
+    } else {
+      el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+      if (onDone) setTimeout(onDone, reducedMotion ? 0 : 900);
+    }
+  }
+
+  /* =========================================================
+     مشغّل الإطارات: يجعل الشخصية تتحرك مثل صورة GIF
+     يبدّل صورة <img> بين إطارات الحركة حسب المدة المحددة لكل إطار
+     ========================================================= */
+
+  // تحميل كل الإطارات مسبقًا حتى يكون التبديل فوريًا بدون وميض
+  MASCOT.frames.forEach((name) => { new Image().src = MASCOT.framesPath + name + ".webp"; });
+
+  function Sprite(img) {
+    let timer = null;
+
+    function show(frame) {
+      const src = MASCOT.framesPath + frame[0] + ".webp";
+      if (img.getAttribute("src") !== src) img.src = src;
+      img.style.setProperty("--flip", frame[2] === "flip" ? -1 : 1); // عكس الصورة أفقيًا عند الحاجة
+    }
+
+    // play("welcome") تشغيل متكرر | play("react", { times: 1, then: fn }) تشغيل محدود ثم دالة
+    function play(name, opts = {}) {
+      const seq = MASCOT.animations[name];
+      if (!seq) return;
+      clearTimeout(timer);
+      if (reducedMotion) { show(seq[0]); return; } // بدون حركة لمن يفضّل تقليلها
+      let i = 0, round = 0;
+      const step = () => {
+        show(seq[i]);
+        const wait = seq[i][1];
+        i++;
+        if (i === seq.length) {
+          i = 0; round++;
+          if (opts.times && round >= opts.times) {
+            timer = setTimeout(() => opts.then && opts.then(), wait);
+            return;
+          }
+        }
+        timer = setTimeout(step, wait);
+      };
+      step();
+    }
+
+    return { play };
+  }
+
+  /* ---------- شخصيات المشاهد المتحركة (مثل GIF) ----------
+     أي صورة فيها data-frames تتبدّل بين إطاراتها حسب data-frame-ms */
+  function playSceneFrames(root) {
+    $$("img[data-frames]", root).forEach((img) => {
+      if (img.dataset.playing) return;
+      img.dataset.playing = "1";
+      const frames = JSON.parse(img.dataset.frames);
+      const ms = JSON.parse(img.dataset.frameMs || "[]");
+      frames.forEach((src) => { new Image().src = src; }); // تحميل مسبق حتى لا تومض
+      if (reducedMotion) return;
+      let i = 0;
+      const next = () => {
+        img.src = frames[i];
+        const wait = ms[i] || 400;
+        i = (i + 1) % frames.length;
+        setTimeout(next, wait);
+      };
+      next();
+    });
+  }
+
+  /* =========================================================
+     الشخصية المرافقة «مُرشدة»
+     ========================================================= */
+  const companion = {
+    el: $("#companion"),
+    img: $("#companion-img"),
+    bubble: $("#companion-bubble"),
+    btn: $("#companion-btn"),
+    sprite: null,
+    place: "idle",     // حركة القسم الحالي
+    busy: false,       // أثناء حركة خاصة (فرحة أو احتفال) لا نغيّر الحركة
+    walkTimer: null,
+    quietTimer: null,
+
+    init() {
+      this.img.alt = MASCOT.alt;
+      this.sprite = Sprite(this.img);
+      this.sprite.play("idle");
+    },
+
+    // تشغيل حركة القسم (حسب MASCOT.placeAnimation في data.js)
+    setPlace(key) {
+      const anim = MASCOT.placeAnimation[key] || "idle";
+      if (anim === this.place) return;
+      this.place = anim;
+      if (!this.busy) this.playPlace();
+    },
+
+    playPlace() {
+      // الاحتفال يتكرر 3 مرات فقط ثم تقف بهدوء
+      if (this.place === "cheer") this.sprite.play("cheer", { times: 3, then: () => this.sprite.play("idle") });
+      else this.sprite.play(this.place);
+    },
+
+    // كبيرة في أول الرئيسية، صغيرة في الزاوية بعدها (مع إخفاء فقاعة الترحيب)
+    setBig(big) {
+      this.el.classList.toggle("is-big", big);
+      if (big) this.say(MASCOT.messages.home, 0);
+      else if (this.bubble.textContent === MASCOT.messages.home) this.el.classList.add("is-quiet");
+    },
+
+    show() { this.el.classList.remove("is-hidden"); },
+    hide() { this.el.classList.add("is-hidden"); },
+
+    say(text, hideAfter = 4500) {
+      // أثناء الاختبار تظهر الرسالة داخل بطاقة السؤال بدل الفقاعة
+      if (currentKey === "quiz") {
+        const hint = $("#quiz-hint");
+        hint.textContent = text;
+        hint.classList.remove("is-pop"); void hint.offsetWidth; hint.classList.add("is-pop");
+        this.el.classList.add("is-quiet");
+        return;
+      }
+      this.bubble.textContent = text;
+      this.el.classList.remove("is-quiet");
+      this.bubble.classList.remove("is-pop"); void this.bubble.offsetWidth; this.bubble.classList.add("is-pop");
+      clearTimeout(this.quietTimer);
+      // hideAfter = 0 تعني أن الفقاعة تبقى ظاهرة
+      if (hideAfter) this.quietTimer = setTimeout(() => this.el.classList.add("is-quiet"), hideAfter);
+    },
+
+    // تهتز بخطوات صغيرة أثناء السكرول وكأنها تمشي معك
+    walk() {
+      if (reducedMotion) return;
+      this.el.classList.add("is-walking");
+      clearTimeout(this.walkTimer);
+      this.walkTimer = setTimeout(() => this.el.classList.remove("is-walking"), 260);
+    },
+
+    // فرحة قصيرة بعد اختيار إجابة، ثم تعود لحركة القسم
+    react(withMessage = true) {
+      if (withMessage) {
+        const list = MASCOT.reactions;
+        this.say(list[Math.floor(Math.random() * list.length)], 3000);
+      }
+      this.busy = true;
+      this.sprite.play("react", { times: 1, then: () => { this.busy = false; this.playPlace(); } });
+    },
+
+    celebrate() {
+      this.busy = false;
+      this.place = "";
+      this.setPlace("result");
+    }
+  };
+
+  /* =========================================================
+     الاختبار
+     ========================================================= */
+  const quiz = { index: 0, answers: [], order: [], locked: false, done: false };
+
+  function resetQuiz() {
+    quiz.index = 0;
+    quiz.answers = [];
+    quiz.locked = false;
+    quiz.done = false;
+    quiz.order = QUESTIONS.map((q) => shuffle(q.options));
+  }
+
+  function renderTrack() {
+    $("#track-stops").innerHTML = QUESTIONS.map((_, i) => `<li>${i + 1}</li>`).join("");
+  }
+
+  function updateTrack() {
+    const total = QUESTIONS.length;
+    const answered = quiz.answers.filter(Boolean).length;
+    $("#track-fill").style.transform = `scaleX(${Math.min(answered, total - 1) / (total - 1)})`;
+    $$("#track-stops li").forEach((li, i) => {
+      li.classList.toggle("is-done", !!quiz.answers[i] && i !== quiz.index);
+      li.classList.toggle("is-current", i === quiz.index && !quiz.done);
+    });
+  }
+
+  // direction: 1 = للأمام، -1 = للخلف
+  function renderQuestion(direction = 0) {
+    const total = QUESTIONS.length;
+    const i = quiz.index;
+    const q = QUESTIONS[i];
+
+    $("#progress-label").textContent = `السؤال ${i + 1} من ${total}`;
+    $("#quiz-back").disabled = i === 0;
+    $("#question-title").textContent = q.text;
+
+    const box = $("#options");
+    box.classList.remove("is-locked");
+    box.innerHTML = quiz.order[i].map((opt) => {
+      const f = FIELDS[opt.fields[0]]; // لون البطاقة من أول تخصص في الخيار
+      const key = opt.fields.join(",");
+      const visual = opt.image ? `<img src="${opt.image}" alt="" loading="lazy">` : icon(opt.icon);
+      const selected = quiz.answers[i] === key;
+      return `
+        <button type="button" class="option${selected ? " is-selected" : ""}" data-fields="${key}"
+                style="${fieldStyle(f)}" aria-pressed="${selected}">
+          <span class="option-icon">${visual}</span>
+          <span>${opt.text}</span>
+        </button>`;
+    }).join("");
+    refreshIcons();
+    updateTrack();
+    quiz.locked = false;
+
+    // حركة دخول السؤال: في الاتجاه العربي، التقدم يأتي من اليسار
+    if (hasGSAP && !reducedMotion) {
+      gsap.fromTo("#question", { x: direction * -50, opacity: direction ? 0 : 1 }, { x: 0, opacity: 1, duration: .45, ease: "power3.out", clearProps: "transform,opacity" });
+      gsap.from("#options .option", { y: 24, opacity: 0, duration: .45, stagger: .06, ease: "power3.out", delay: .05, clearProps: "transform,opacity" });
+    }
+
+    if (i === total - 1) companion.say(MASCOT.messages.lastQuestion, 3500);
+    if (direction) $("#question-title").focus({ preventScroll: true });
+  }
+
+  function goToQuestion(newIndex, direction) {
+    const swap = () => { quiz.index = newIndex; renderQuestion(direction); };
+    if (hasGSAP && !reducedMotion) {
+      gsap.to("#question", { x: direction * 50, opacity: 0, duration: .25, ease: "power2.in", onComplete: swap });
+    } else swap();
+  }
+
+  function chooseOption(btn) {
+    if (quiz.locked) return;
+    quiz.locked = true;
+    $$("#options .option").forEach((b) => { b.classList.remove("is-selected"); b.setAttribute("aria-pressed", "false"); });
+    btn.classList.add("is-selected");
+    btn.setAttribute("aria-pressed", "true");
+    $("#options").classList.add("is-locked");
+    if (hasGSAP && !reducedMotion) gsap.fromTo(btn, { scale: 1 }, { scale: 1.06, duration: .18, yoyo: true, repeat: 1, clearProps: "transform" });
+
+    quiz.answers[quiz.index] = btn.dataset.fields; // مثل "ENG,AVI,CON"
+    companion.react();
+    updateTrack();
+
+    setTimeout(() => {
+      if (quiz.index < QUESTIONS.length - 1) goToQuestion(quiz.index + 1, 1);
+      else finishQuiz();
+    }, reducedMotion ? 300 : 750);
+  }
+
+  /* =========================================================
+     النتيجة
+     ========================================================= */
+  function computeResult() {
+    const scores = {};
+    FIELD_ORDER.forEach((id) => { scores[id] = 0; });
+    // كل إجابة تعطي نقطة لكل تخصص قريب منها
+    quiz.answers.forEach((key) => key.split(",").forEach((id) => { scores[id]++; }));
+    const total = QUESTIONS.length;
+    const ranked = FIELD_ORDER.slice().sort((a, b) => scores[b] - scores[a]);
+    const max = scores[ranked[0]];
+    const top = ranked.filter((id) => scores[id] === max).slice(0, 3); // في التعادل نعرض 3 كحد أقصى
+    const others = ranked.filter((id) => !top.includes(id) && scores[id] > 0).slice(0, Math.max(0, 3 - top.length));
+    return { top, others, percent: (id) => Math.round((scores[id] / total) * 100) };
+  }
+
+  // أيقونات تدور حول الشارة: من خيارات الأسئلة الخاصة بالمجال
+  function orbitIcons(id) {
+    const list = [];
+    QUESTIONS.forEach((q) => q.options.forEach((o) => {
+      if (o.fields.includes(id) && !list.includes(o.icon) && o.icon !== FIELDS[id].icon) list.push(o.icon);
+    }));
+    return list.slice(0, 4);
+  }
+
+  function resultCard(id, percent) {
+    const f = FIELDS[id];
+    const orbit = orbitIcons(id).map((n, k, a) => `<span style="--a:${(360 / a.length) * k}deg">${icon(n)}</span>`).join("");
+    return `
+      <article class="glass result-card" style="${fieldStyle(f)}" data-reveal>
+        <div class="badge-stage" aria-hidden="true">
+          <div class="badge-rays"></div><div class="badge-orbit">${orbit}</div>
+          <div class="badge-core${iconClass(f)}">${fieldIcon(f)}</div>
+        </div>
+        <h3 class="result-name">${f.name}</h3>
+        <p class="result-percent"><span data-count="${percent}">0</span>%<small>نسبة التوافق</small></p>
+        <p class="result-desc">${f.description}</p>
+        <ul class="chips" aria-label="أمثلة على مهن">${f.jobs.map((j) => `<li>${icon("badge-check")}${j}</li>`).join("")}</ul>
+      </article>`;
+  }
+
+  let resultTriggers = [];
+
+  function renderResult() {
+    const { top, others, percent } = computeResult();
+    const lead = FIELDS[top[0]];
+    const isTie = top.length > 1;
+    const names = top.map((id) => FIELDS[id].name).join(" و");
+    const shareLink = "https://wa.me/?text=" + encodeURIComponent(`طلع مساري المهني: ${names}! جرّب أنت كمان: ${siteUrl()}`);
+    const section = $("#result");
+
+    // مشهد المجال الأول في خلفية النتيجة
+    section.setAttribute("style", fieldStyle(lead));
+    $("#result-scene").innerHTML = SCENES.build("result", lead, { field: lead.id, scene: lead.scene });
+
+    $("#result-content").innerHTML = `
+      <div class="result-head">
+        <p class="section-kicker" data-reveal>${icon("sparkles")} نتيجتك جاهزة</p>
+        <h2 class="section-title" id="result-title" tabindex="-1" data-split>${isTie ? "عندك أكثر من مسار بيناسبك!" : "مسارك الأنسب هو"}</h2>
+      </div>
+      ${isTie
+        ? `<p class="glass tie-note" data-reveal>نقاطك متساوية بين أكثر من مجال، يعني اهتماماتك متنوعة 👏</p>
+           <div class="tie-grid">${top.map((id) => resultCard(id, percent(id))).join("")}</div>`
+        : resultCard(top[0], percent(top[0]))}
+      ${others.length ? `
+        <section class="glass others" aria-labelledby="others-title" data-reveal>
+          <h3 id="others-title">مجالات قريبة منك كمان</h3>
+          ${others.map((id) => {
+            const f = FIELDS[id];
+            return `<div class="other" style="${fieldStyle(f)}">
+                <span class="other-icon${iconClass(f)}">${fieldIcon(f)}</span>
+                <div class="other-body">
+                  <div class="other-top"><span>${f.name}</span><span>${percent(id)}%</span></div>
+                  <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--w:${percent(id)}%"></div></div>
+                </div></div>`;
+          }).join("")}
+        </section>` : ""}
+      <div class="result-actions" data-reveal>
+        <a class="btn btn-primary" href="#field-${top[0]}" id="learn-more">${icon("book-open")} اعرف أكثر عن هذا التخصص</a>
+        <a class="btn btn-outline" href="#schools" id="where-btn">${icon("map-pin")} وين بدرسه بسحاب؟</a>
+        <button class="btn btn-primary" type="button" id="card-btn">${icon("image-down")} احفظ بطاقة نتيجتي</button>
+        <a class="btn btn-whatsapp" href="${shareLink}" target="_blank" rel="noopener">${icon("share-2")} شارك نتيجتك</a>
+        <button class="btn btn-outline" type="button" id="retake-btn">${icon("rotate-ccw")} أعد الاختبار</button>
+      </div>`;
+
+    refreshIcons();
+    loadSceneImages(section);
+    playSceneFrames(section);
+    section.classList.remove("is-shown");
+    section.hidden = false;
+
+    // إعادة بناء حركات قسم النتيجة
+    resultTriggers.forEach((t) => t.kill());
+    resultTriggers = setupSection(section).concat(setupReveal(section), setupSplit(section));
+    if (hasGSAP) ScrollTrigger.refresh();
+
+    $("#retake-btn").addEventListener("click", retakeQuiz);
+    $("#card-btn").addEventListener("click", () => openResultCard(top[0], percent(top[0]), isTie));
+    $("#where-btn").addEventListener("click", (e) => {
+      e.preventDefault();
+      finder.select(SAHAB_FIELDS.includes(top[0]) ? top[0] : "", true);
+      scrollToTarget("#schools");
+    });
+    $("#learn-more").addEventListener("click", (e) => {
+      e.preventDefault();
+      scrollToTarget("#field-" + top[0], () => openDetails(top[0], true));
+    });
+  }
+
+  /* ---------- بطاقة النتيجة: صورة تُصنع في المتصفح وتُحفظ أو تُشارك ---------- */
+  let cardUrl = null;
+  async function openResultCard(id, percent, tie) {
+    const btn = $("#card-btn");
+    const label = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = "لحظة، عم نجهّز بطاقتك…";
+    try {
+      const cv = await ResultCard.make(id, { percent, tie });
+      const blob = await ResultCard.toBlob(cv);
+      if (cardUrl) URL.revokeObjectURL(cardUrl);
+      cardUrl = URL.createObjectURL(blob);
+      const fileName = `مساري-المهني-${FIELDS[id].name}.png`;
+      const file = typeof File === "function" ? new File([blob], fileName, { type: "image/png" }) : null;
+      const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+
+      let dlg = $("#card-dialog");
+      if (!dlg) {
+        dlg = document.createElement("dialog");
+        dlg.id = "card-dialog";
+        dlg.className = "card-dialog";
+        dlg.setAttribute("aria-labelledby", "card-dialog-title");
+        document.body.appendChild(dlg);
+        dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // الضغط خارج البطاقة يغلقها
+      }
+      dlg.innerHTML = `
+        <h2 id="card-dialog-title">بطاقة نتيجتك جاهزة 🎉</h2>
+        <img src="${cardUrl}" alt="بطاقة نتيجة الاختبار: ${FIELDS[id].name}">
+        <div class="card-dialog-actions">
+          <a class="btn btn-primary" href="${cardUrl}" download="${fileName}">${icon("download")} نزّل الصورة</a>
+          ${canShare ? `<button class="btn btn-whatsapp" type="button" data-card-share>${icon("share-2")} شاركها</button>` : ""}
+          <button class="btn btn-outline" type="button" data-card-close>${icon("x")} إغلاق</button>
+        </div>
+        <p class="card-dialog-note">الصورة بتنعمل على جهازك، وما بنحفظ أي معلومة عنك.</p>`;
+      refreshIcons();
+      dlg.querySelector("[data-card-close]").addEventListener("click", () => dlg.close());
+      const shareBtn = dlg.querySelector("[data-card-share]");
+      if (shareBtn) shareBtn.addEventListener("click", () => {
+        navigator.share({ files: [file], title: SITE.name, text: `طلع مساري المهني: ${FIELDS[id].name}! جرّب أنت كمان: ${siteUrl()}` }).catch(() => {});
+      });
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    } catch (err) {
+      companion.say("ما زبطت البطاقة هالمرة، جرّب كمان مرة 🙏", 4000);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = label;
+    }
+  }
+
+  function finishQuiz() {
+    quiz.done = true;
+    updateTrack();
+    renderResult();
+    scrollToTarget("#result", () => {
+      $("#result").classList.add("is-shown");
+      currentKey = "result";
+      $$("#result [data-count]").forEach(countUp);
+      companion.say(MASCOT.messages.result, 6000);
+      companion.celebrate();
+      launchConfetti(computeResult().top.map((id) => FIELDS[id].color));
+      $("#result-title").focus({ preventScroll: true });
+    });
+  }
+
+  function retakeQuiz() {
+    resetQuiz();
+    renderQuestion(0);
+    scrollToTarget("#quiz", () => {
+      $("#result").hidden = true;
+      resultTriggers.forEach((t) => t.kill());
+      resultTriggers = [];
+      if (hasGSAP) ScrollTrigger.refresh();
+    });
+  }
+
+  function countUp(el) {
+    const target = Number(el.dataset.count);
+    if (reducedMotion) { el.textContent = target; return; }
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min((now - start) / 1400, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function launchConfetti(colors) {
+    if (reducedMotion || typeof window.confetti !== "function") return;
+    const base = { particleCount: 70, spread: 70, startVelocity: 38, colors: colors.concat(["#3A8DDE", "#8EC5F5", "#FFFFFF"]), disableForReducedMotion: true };
+    window.confetti({ ...base, origin: { y: .55 } });
+    setTimeout(() => {
+      window.confetti({ ...base, particleCount: 40, angle: 60, origin: { x: 0, y: .7 } });
+      window.confetti({ ...base, particleCount: 40, angle: 120, origin: { x: 1, y: .7 } });
+    }, 300);
+  }
+
+  /* =========================================================
+     دليل التخصصات: مقدمة BTEC + مشهد كامل لكل تخصص
+     ========================================================= */
+  function renderGuide() {
+    $("#btec-info").innerHTML = `
+      <h3>${icon("graduation-cap")} ${BTEC_INFO.title}</h3>
+      <p>${BTEC_INFO.text}</p>
+      <ul>${BTEC_INFO.certificates.map((c) => `<li>${icon("award")} ${c}</li>`).join("")}</ul>
+      <p>${BTEC_INFO.after}</p>`;
+    $("#field-jump").innerHTML = FIELD_ORDER.map((id) => {
+      const f = FIELDS[id];
+      return `<a href="#field-${id}" data-scroll style="${fieldStyle(f)}"><span class="jump-icon${iconClass(f)}">${fieldIcon(f)}</span>${f.name}</a>`;
+    }).join("");
+
+    $("#fields").innerHTML = MAIN_FIELDS.map((id, n) => {
+      const f = FIELDS[id];
+      return `
+        <section class="story field-scene" id="field-${id}" data-mascot="field" style="${fieldStyle(f)}" aria-labelledby="title-${id}">
+          ${SCENES.build("f-" + id, f, { field: id, scene: f.scene })}
+          <div class="story-inner">
+            <article class="glass field-panel" data-panel>
+              <span class="field-num" aria-hidden="true">${String(n + 1).padStart(2, "0")}</span>
+              <div class="field-title">
+                <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
+                <h2 id="title-${id}">${f.name}${f.isNew ? ' <span class="new-tag">جديد</span>' : ""}</h2>
+              </div>
+              <p class="field-desc">${f.description}</p>
+              <p class="field-sub">${icon("briefcase")} مهن ممكن تشتغلها</p>
+              <ul class="chips">${f.jobs.map((j) => `<li>${j}</li>`).join("")}</ul>
+              ${detailsHtml(f)}
+            </article>
+          </div>
+        </section>`;
+    }).join("");
+
+    // باقي التخصصات: بطاقات بنفس التفاصيل (حتى تتوفر صور مشاهدها)
+    $("#more-fields").innerHTML = FIELD_ORDER.filter((id) => !MAIN_FIELDS.includes(id)).map((id) => {
+      const f = FIELDS[id];
+      return `
+        <article class="glass more-card" id="field-${id}" style="${fieldStyle(f)}" data-reveal aria-labelledby="title-${id}">
+          <div class="field-title">
+            <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
+            <h3 id="title-${id}">${f.name}${f.isNew ? ' <span class="new-tag">جديد</span>' : ""}</h3>
+          </div>
+          <p class="field-desc">${f.description}</p>
+          <p class="field-sub">${icon("briefcase")} مهن ممكن تشتغلها</p>
+          <ul class="chips">${f.jobs.map((j) => `<li>${j}</li>`).join("")}</ul>
+          ${detailsHtml(f)}
+        </article>`;
+    }).join("");
+    $("#more-fields").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-details]");
+      if (btn) openDetails(btn.dataset.details, false, true);
+    });
+
+    playSceneFrames($("#fields"));
+    $("#fields").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-details]");
+      if (btn) openDetails(btn.dataset.details, false, true);
+    });
+    loadSceneImages($("#fields"));
+  }
+
+  // تفاصيل التخصص (شو بيدرس، المهارات، الطريق بعد الثانوية) – مشتركة بين المشاهد والبطاقات
+  function detailsHtml(f) {
+    const id = f.id;
+    return `
+      <button type="button" class="btn btn-outline details-btn" aria-expanded="false" aria-controls="details-${id}" data-details="${id}">
+        التفاصيل: شو بتدرس وشو طريقك ${icon("chevron-down")}
+      </button>
+      <div class="details" id="details-${id}">
+        <div><div class="details-grid">
+          <div><p class="field-sub">${icon("book-open")} شو بيدرس الطالب</p>
+            <ul class="list">${f.study.map((s) => `<li>${s}</li>`).join("")}</ul></div>
+          <div><p class="field-sub">${icon("star")} المهارات اللي بيكتسبها</p>
+            <ul class="chips">${f.skills.map((s) => `<li>${s}</li>`).join("")}</ul></div>
+          <div><p class="field-sub">${icon("signpost")} طريقه بعد الثانوية</p>
+            <div class="paths">
+              <div class="path-item">${icon("building-2")}<div><strong>سوق العمل</strong><p>${f.paths.work}</p></div></div>
+              <div class="path-item">${icon("rocket")}<div><strong>المشروع الخاص</strong><p>${f.paths.business}</p></div></div>
+              <div class="path-item">${icon("graduation-cap")}<div><strong>الجامعة</strong><p>${f.paths.university}</p></div></div>
+            </div></div>
+        </div></div>
+      </div>`;
+  }
+
+  function openDetails(id, scroll, toggle) {
+    const btn = $(`[data-details="${id}"]`);
+    const box = $("#details-" + id);
+    const open = toggle ? !box.classList.contains("is-open") : true;
+    box.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    // تحديث مواقع حركات السكرول بعد تغيّر الارتفاع
+    if (hasGSAP) setTimeout(() => ScrollTrigger.refresh(), 520);
+    if (scroll && open) setTimeout(() => btn.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" }), 200);
+  }
+
+  // إذا وُجدت رسمة جاهزة في assets/scenes تُعرض بدل الرسمة المبنية بالكود
+  function loadSceneImages(root) {
+    $$(".art-image[data-src]", root).forEach((img) => {
+      const probe = new Image();
+      probe.onload = () => { img.src = probe.src; img.hidden = false; img.parentElement.classList.add("has-image"); };
+      probe.src = img.dataset.src;
+    });
+  }
+
+
+  /* =========================================================
+     مدارس سحاب: اختار التخصص ← تظهر المدارس اللي بتدرّسه وموقعها
+     البيانات في schools.js (من خريطة وزارة التربية والتعليم)
+     الخريطة: مكتبة Leaflet مع خرائط OpenStreetMap، وتُحمَّل فقط لما نوصل للقسم
+     ========================================================= */
+  const finder = {
+    field: "",      // التخصص المختار ("" = كل التخصصات)
+    gender: "all",  // all | f | m
+    map: null,
+    markers: [],
+
+    init() {
+      const other = FIELD_ORDER.filter((id) => !SAHAB_FIELDS.includes(id));
+      $("#schools-intro").innerHTML = `
+        في <strong>${SCHOOLS.length} مدارس</strong> بلواء سحاب فيها <strong>${SAHAB_FIELDS.length} تخصصات</strong> من تخصصات BTEC.
+        اختار التخصص، وبتطلعلك المدارس اللي بتدرّسه وموقعها على الخريطة.`;
+      $("#finder-fields").innerHTML =
+        `<button type="button" class="ff-btn" data-field="" aria-pressed="true">${icon("layout-grid")}<span>كل التخصصات</span></button>` +
+        FIELD_ORDER.filter((id) => SAHAB_FIELDS.includes(id)).map((id) => {
+          const f = FIELDS[id];
+          return `<button type="button" class="ff-btn" data-field="${id}" aria-pressed="false" style="${fieldStyle(f)}">
+              <span class="ff-icon">${icon(f.icon)}</span><span>${f.name}</span></button>`;
+        }).join("");
+      const link = `<a href="${SCHOOLS_INFO.sourceUrl}" target="_blank" rel="noopener">`;
+      $("#finder-missing").innerHTML = `<h3 class="fn-title">${icon("map-pin-off")} مش متوفرة حاليًا بمدارس سحاب</h3>
+        <ul class="fn-tags">${other.map((id) => `<li style="${fieldStyle(FIELDS[id])}">${icon(FIELDS[id].icon)} ${FIELDS[id].name}</li>`).join("")}</ul>
+        <p>بتقدر تشوف مدارسها بباقي المديريات على ${link}خريطة الوزارة ${icon("external-link")}</a></p>`;
+      $("#finder-source").innerHTML = `<h3 class="fn-title">${icon("badge-check")} من وين المعلومات؟</h3>
+        <p>${link}${SCHOOLS_INFO.source} ${icon("external-link")}</a></p>
+        <p class="fn-meta">${icon("calendar")} آخر تحديث: ${SCHOOLS_INFO.updated}</p>
+        <p class="fn-meta">${icon("sparkles")} «مستحدث» يعني تخصص أو مدرسة جديدة حسب بيانات الوزارة.</p>`;
+
+      $("#finder-fields").addEventListener("click", (e) => {
+        const b = e.target.closest(".ff-btn");
+        if (b) this.select(b.dataset.field);
+      });
+      $("#finder-gender").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        this.gender = b.dataset.gender;
+        $$("#finder-gender button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        this.render();
+      });
+      // الضغط على بطاقة مدرسة يحرّك الخريطة إليها
+      $("#finder-list").addEventListener("click", (e) => {
+        const card = e.target.closest("[data-school]");
+        if (!card || e.target.closest("a")) return;
+        this.focus(Number(card.dataset.school));
+      });
+      this.render();
+
+      // تحميل الخريطة عند الاقتراب من القسم
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); this.loadMap(); }
+      }, { rootMargin: "400px 0px" });
+      io.observe($("#schools"));
+    },
+
+    // fromOutside: لما نيجي من المحادثة أو النتيجة نرجّع فلتر نوع المدرسة لـ«الكل» حتى تظهر كل المدارس
+    select(id, fromOutside) {
+      this.field = id || "";
+      if (fromOutside) {
+        this.gender = "all";
+        $$("#finder-gender button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.gender === "all")));
+      }
+      $$("#finder-fields .ff-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.field === this.field)));
+      this.render();
+    },
+
+    list() {
+      return SCHOOLS.map((s, i) => ({ ...s, i }))
+        .filter((s) => (!this.field || s.fields.some((x) => x.id === this.field)) && (this.gender === "all" || s.gender === this.gender));
+    },
+
+    render() {
+      const items = this.list();
+      const f = this.field ? FIELDS[this.field] : null;
+      $("#finder-count").textContent = items.length
+        ? `${items.length > 2 ? items.length + " مدارس" : items.length === 2 ? "مدرستان" : "مدرسة واحدة"}${f ? " فيها " + f.name : ""}`
+        : "ما في مدارس بهاد الاختيار، جرّب تغيّر الفلتر";
+      $("#finder-list").innerHTML = items.map((s, n) => `
+        <li class="school-card glass" data-school="${s.i}" tabindex="0">
+          <span class="school-num" aria-hidden="true">${n + 1}</span>
+          <div class="school-body">
+            <h3>${s.name}</h3>
+            <p class="school-meta">${icon(s.gender === "f" ? "user-round" : "user")} ${s.gender === "f" ? "مدرسة طالبات" : "مدرسة طلاب"}</p>
+            <ul class="school-fields">
+              ${s.fields.map((x) => `<li class="${x.id === this.field ? "is-match" : ""}" style="${fieldStyle(FIELDS[x.id])}">
+                ${FIELDS[x.id].name}${x.isNew ? ' <em>مستحدث</em>' : ""}${x.sections ? ` <small>(${x.sections} ${x.sections > 2 ? "شعب" : x.sections === 2 ? "شعبتان" : "شعبة"})</small>` : ""}</li>`).join("")}
+            </ul>
+            <a class="school-map" href="${s.map}" target="_blank" rel="noopener">${icon("map-pin")} الموقع على خرائط Google</a>
+          </div>
+        </li>`).join("");
+      refreshIcons();
+      this.drawMarkers(items);
+      if (hasGSAP) ScrollTrigger.refresh();
+    },
+
+    loadMap() {
+      if (window.L) { this.makeMap(); return; }
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+      document.head.appendChild(css);
+      const js = document.createElement("script");
+      js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+      js.onload = () => this.makeMap();
+      js.onerror = () => { $("#finder-map").hidden = true; }; // بدون إنترنت: القائمة تكفي
+      document.head.appendChild(js);
+    },
+
+    makeMap() {
+      this.map = L.map("finder-map", { scrollWheelZoom: false, zoomControl: true }).setView(SCHOOLS_INFO.center, 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+      }).addTo(this.map);
+      this.drawMarkers(this.list());
+    },
+
+    drawMarkers(items) {
+      if (!this.map) return;
+      this.markers.forEach((m) => m.remove());
+      this.markers = items.map((s, n) => {
+        const color = this.field ? FIELDS[this.field].color : "#6C4FE0";
+        const m = L.marker([s.lat, s.lng], {
+          title: s.name,
+          icon: L.divIcon({ className: "map-pin", html: `<span style="background:${color}"><b>${n + 1}</b></span>`, iconSize: [34, 42], iconAnchor: [17, 40] })
+        }).addTo(this.map);
+        const box = document.createElement("div"); // textContent حتى يبقى النص آمنًا
+        box.className = "map-pop";
+        const b = document.createElement("strong"); b.textContent = s.name;
+        const p = document.createElement("p"); p.textContent = s.fields.map((x) => FIELDS[x.id].name).join("، ");
+        box.append(b, p);
+        m.bindPopup(box);
+        m.schoolIndex = s.i;
+        return m;
+      });
+      if (items.length) this.map.fitBounds(L.latLngBounds(items.map((s) => [s.lat, s.lng])).pad(0.25), { maxZoom: 15 });
+    },
+
+    focus(i) {
+      const m = this.markers.find((x) => x.schoolIndex === i);
+      if (!m) return;
+      $("#finder-map").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+      this.map.setView(m.getLatLng(), 15);
+      m.openPopup();
+    }
+  };
+
+  /* =========================================================
+     حركات السكرول (GSAP + ScrollTrigger)
+     ========================================================= */
+
+  // البارالاكس: كل طبقة تتحرك بمقدار يعتمد على data-speed
+  function setupSection(section) {
+    if (!hasGSAP || reducedMotion) return [];
+    const tweens = [];
+    const amp = Math.min(window.innerHeight, 900) * 0.5;
+    const isHero = section.classList.contains("hero");
+
+    $$("[data-speed]", section).forEach((layer) => {
+      const speed = Number(layer.dataset.speed);
+      const t = isHero
+        ? gsap.to(layer, { y: speed * amp * 1.6, ease: "none", scrollTrigger: { trigger: section, start: "top top", end: "bottom top", scrub: true } })
+        : gsap.fromTo(layer, { y: -speed * amp }, { y: speed * amp, ease: "none", scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: true } });
+      tweens.push(t.scrollTrigger);
+    });
+
+    // رسمة التخصص تكبر بلطف عند الوصول إليها
+    const art = $(".scene-art", section);
+    if (art && !isHero) {
+      // عناصر الصور تدخل واحدًا بعد الآخر: تصعد وتكبر وتستقر بارتداد خفيف
+      const items = art.classList.contains("has-items");
+      const t = gsap.from(items ? $$(".art-in", art) : art.children, items
+        ? { y: 70, scale: .55, rotation: -6, opacity: 0, transformOrigin: "50% 100%", duration: 1.1, ease: "back.out(1.6)", stagger: .14,
+            scrollTrigger: { trigger: section, start: "top 65%", toggleActions: "play none none reverse" } }
+        : { scale: .8, opacity: 0, transformOrigin: "50% 100%", duration: 1, ease: "back.out(1.4)", stagger: .12,
+        scrollTrigger: { trigger: section, start: "top 65%", toggleActions: "play none none reverse" } });
+      tweens.push(t.scrollTrigger);
+    }
+
+    // بطاقة التخصص تنزلق من اليمين (بداية القراءة بالعربي)
+    const panel = $("[data-panel]", section);
+    if (panel) {
+      const t = gsap.from(panel, { x: 80, opacity: 0, duration: .9, ease: "power3.out",
+        scrollTrigger: { trigger: panel, start: "top 85%", toggleActions: "play none none reverse" } });
+      tweens.push(t.scrollTrigger);
+    }
+    return tweens;
+  }
+
+  // ظهور العناصر بحركة fade + slide
+  function setupReveal(root) {
+    if (!hasGSAP || reducedMotion) return [];
+    return $$("[data-reveal]", root).map((el) =>
+      gsap.from(el, { y: 50, opacity: 0, duration: .9, ease: "power3.out",
+        scrollTrigger: { trigger: el, start: "top 90%", toggleActions: "play none none reverse" } }).scrollTrigger);
+  }
+
+  // تقسيم العنوان إلى كلمات، كل كلمة داخل «قناع» حتى تصعد من خلفه
+  function splitWords(el) {
+    if (el.dataset.splitDone) return $$(".word > span", el);
+    el.innerHTML = el.textContent.trim().split(/\s+/)
+      .map((w) => `<span class="word"><span>${w}</span></span>`).join(" ");
+    el.dataset.splitDone = "1";
+    return $$(".word > span", el);
+  }
+
+  // عناوين الأقسام: تظهر كلمة كلمة عند الوصول إليها
+  function setupSplit(root) {
+    if (!hasGSAP || reducedMotion) return [];
+    return $$("[data-split]", root).filter((el) => !el.closest("#home")).map((el) =>
+      gsap.from(splitWords(el), { yPercent: 110, duration: .9, ease: "power4.out", stagger: .08,
+        scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none reverse" } }).scrollTrigger);
+  }
+
+  /* ---------- الرئيسية: افتتاح + رحلة داخل المشهد ----------
+     1) عند فتح الموقع: الكلمات تصعد واحدة واحدة، والخط الذهبي يُرسم.
+     2) عند السكرول: نثبّت الرئيسية، ونتحرك «داخل» المشهد الثابت خلف الصفحة:
+        الطريق (الأقرب) يكبر بسرعة،
+        الجبال القريبة أقل، والجبال البعيدة بالكاد تتحرك ← فيظهر عمق الطبقات.
+     3) على الحاسوب: الطبقات تتحرك مع الماوس بمقادير مختلفة. */
+  function setupHero() {
+    const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
+    intro
+      .from(".hero-far", { yPercent: 25, opacity: 0, duration: 1.4 }, 0)
+      .from(".hero-near", { yPercent: 30, duration: 1.4 }, .1)
+      .from(".hero-road", { yPercent: 40, duration: 1.3 }, .25)
+      .from(splitWords($(".hero-title")), { yPercent: 115, duration: 1.1, stagger: .12 }, .4)
+      .from(splitWords($(".hero-slogan")), { yPercent: 115, duration: .9, stagger: .07 }, .7)
+      .from(".hero-actions", { y: 24, opacity: 0, duration: .8 }, 1);
+
+    // الرحلة داخل المشهد عند السكرول (الرئيسية مثبّتة خلال هذه المسافة)
+    gsap.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: { trigger: "#home", start: "top top", end: "+=110%", scrub: .6, pin: true, anticipatePin: 1 }
+    })
+      .to(".hero-text", { yPercent: -45, opacity: 0, duration: .45 }, 0)
+      .to(".hero-clouds", { yPercent: -25 }, 0)
+      .to(".hero-glow", { scale: 1.15, opacity: .6 }, 0)
+      // نبدأ من قيم صريحة حتى لا تتأثر بقيم حركة الافتتاح
+      // الجبال تكبر وترتفع لأننا نقترب منها، فتملأ مكان النص الذي يختفي
+      .fromTo(".hero-far", { scale: 1, yPercent: 0 }, { scale: 1.18, yPercent: -14, immediateRender: false }, 0)
+      .fromTo(".hero-near", { scale: 1, yPercent: 0 }, { scale: 1.3, yPercent: -10, immediateRender: false }, 0)
+      .fromTo(".hero-road", { scale: 1, yPercent: 0 }, { scale: 1.7, yPercent: 8, immediateRender: false }, 0);
+
+    // مُرشدة تصغر وتنتقل للزاوية بمجرد أن يبدأ الزائر بالسكرول
+    ScrollTrigger.create({
+      trigger: "#home", start: "top top", end: "+=25%",
+      onLeave: () => companion.setBig(false),
+      onEnterBack: () => companion.setBig(true)
+    });
+
+    // تحريك الطبقات مع الماوس (حاسوب فقط)
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      const depth = [[".hero-clouds svg", 8], [".hero-far img", 10], [".hero-near img", 22], [".hero-road img", 34]];
+      const movers = depth.map(([sel, d]) => ({ d, x: gsap.quickTo(sel, "x", { duration: .8, ease: "power3" }), y: gsap.quickTo(sel, "y", { duration: .8, ease: "power3" }) }));
+      $("#home").addEventListener("pointermove", (e) => {
+        const nx = e.clientX / window.innerWidth - .5;
+        const ny = e.clientY / window.innerHeight - .5;
+        movers.forEach((m) => { m.x(-nx * m.d); m.y(-ny * m.d * .4); });
+      });
+    }
+  }
+
+  function setupScrollStory() {
+    if (!hasGSAP || reducedMotion) return;
+
+    setupHero();
+    $$("section.story").forEach((s) => { if (s.id !== "result" && s.id !== "home") setupSection(s); });
+    setupReveal(document);
+    setupSplit(document);
+
+    // شريط تقدّم الرحلة
+    gsap.to("#journey-fill", { scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: .3 } });
+  }
+
+  /* =========================================================
+     متابعة القسم الحالي: وضعية الشخصية ورسائلها
+     ========================================================= */
+  const greeted = {};
+
+  function enterSection(section) {
+    const key = section.dataset.mascot;
+    currentKey = key;
+    // مُرشدة ظاهرة دائمًا: كبيرة في الرئيسية، وتصغر بعدها
+    if (key !== "home") companion.setBig(false);
+    companion.setPlace(key);
+
+    $$(".topnav a").forEach((a) => {
+      const target = a.getAttribute("href").slice(1);
+      a.classList.toggle("is-active", target === section.id || (target === "btec" && key === "field" && section.id !== "schools"));
+    });
+
+    // عند ترك الرئيسية تختفي فقاعة الترحيب
+    if (key !== "home" && companion.bubble.textContent === MASCOT.messages.home) companion.el.classList.add("is-quiet");
+    if (greeted[key]) return;
+    greeted[key] = true;
+    if (key === "quiz") {
+      companion.say(MASCOT.messages.question, 5000);
+      const opts = $("#options");
+      opts.classList.add("hint-pulse");
+      setTimeout(() => opts.classList.remove("hint-pulse"), 5000);
+    } else if (MASCOT.messages[key === "field" ? "guide" : key] && key !== "result") {
+      companion.say(MASCOT.messages[key === "field" ? "guide" : key], key === "home" ? 0 : 4500);
+    }
+  }
+
+  function watchSections() {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) enterSection(e.target); });
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    $$("section.story").forEach((s) => io.observe(s));
+  }
+
+  // المشي مع السكرول + خلفية الشريط العلوي
+  function watchScroll() {
+    let lastY = window.scrollY;
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) > 2) companion.walk();
+      $("#topbar").classList.toggle("is-solid", y > 40);
+      lastY = y;
+    }, { passive: true });
+  }
+
+  /* =========================================================
+     المحادثة مع «مُرشدة» (Chatbot)
+     الأجوبة يحددها ChatBrain في chatbot.js من بيانات data.js
+     ========================================================= */
+  const chat = {
+    el: $("#chat"),
+    log: $("#chat-log"),
+    suggest: $("#chat-suggest"),
+    form: $("#chat-form"),
+    input: $("#chat-input"),
+    greeted: false,
+    busy: false,
+
+    init() {
+      $("#chat-title").textContent = CHATBOT.title;
+      $("#chat-sub").textContent = CHATBOT.subtitle;
+      this.input.placeholder = CHATBOT.placeholder;
+
+      companion.btn.addEventListener("click", () => this.toggle());
+      $("#chat-close").addEventListener("click", () => this.toggle(false));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !this.el.hidden) this.toggle(false); });
+
+      this.form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = this.input.value.trim();
+        if (q) { this.input.value = ""; this.ask(q); }
+      });
+      this.suggest.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (b) this.ask(b.dataset.q);
+      });
+      this.log.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-action]");
+        if (b) this.runAction(b.dataset.action);
+      });
+    },
+
+    toggle(open = this.el.hidden) {
+      this.el.hidden = !open;
+      document.body.classList.toggle("chat-open", open);
+      companion.btn.setAttribute("aria-expanded", String(open));
+      if (!open) {
+        // ترجع كبيرة إذا كنا ما زلنا في أعلى الرئيسية
+        if (currentKey === "home" && window.scrollY < 40) companion.setBig(true);
+        companion.btn.focus({ preventScroll: true });
+        return;
+      }
+      companion.setBig(false); // تصغر حتى تظهر المحادثة بجانبها
+      companion.el.classList.add("is-quiet");
+      if (!this.greeted) {
+        this.greeted = true;
+        this.addMessage(CHATBOT.greeting, "bot");
+        this.showSuggestions(CHATBOT.suggestions);
+      }
+      // على الحاسوب نضع المؤشر في خانة الكتابة مباشرة (على الموبايل لا نفتح لوحة المفاتيح فجأة)
+      if (window.matchMedia("(pointer: fine)").matches) this.input.focus();
+      else $("#chat-close").focus({ preventScroll: true });
+    },
+
+    // إضافة رسالة (نستخدم textContent حتى لا يُنفَّذ أي كود يكتبه الزائر)
+    addMessage(text, who, actions = []) {
+      const msg = document.createElement("div");
+      msg.className = "msg " + who;
+      msg.textContent = text;
+      if (actions.length) {
+        const row = document.createElement("div");
+        row.className = "msg-actions";
+        actions.forEach((a) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.action = a;
+          btn.textContent = a === "quiz" ? "ابدأ الاختبار"
+            : a === "guide" ? "افتح دليل التخصصات"
+            : a === "schools" ? "افتح مدارس سحاب"
+            : a.startsWith("schools:") ? "شوفها على الخريطة"
+            : "اعرف أكثر: " + FIELDS[a.split(":")[1]].name;
+          row.appendChild(btn);
+        });
+        msg.appendChild(row);
+      }
+      this.log.appendChild(msg);
+      this.log.scrollTop = this.log.scrollHeight;
+      return msg;
+    },
+
+    showSuggestions(list) {
+      this.suggest.innerHTML = list.length
+        ? "<p>أسئلة مقترحة</p>" + list.map((q) => `<button type="button" data-q="${q}">${q} ${icon("chevron-left")}</button>`).join("")
+        : "";
+      refreshIcons();
+    },
+
+    // سؤال الزائر ← «مُرشدة تكتب…» ← الجواب
+    ask(question) {
+      if (this.busy) return;
+      this.busy = true;
+      this.addMessage(question, "user");
+      this.showSuggestions([]);
+      const typing = this.addMessage("", "bot typing");
+      typing.innerHTML = "<span></span><span></span><span></span>";
+      typing.setAttribute("aria-label", "مُرشدة تكتب");
+
+      const answer = ChatBrain.reply(question);
+      const wait = reducedMotion ? 150 : Math.min(500 + answer.text.length * 6, 1400);
+      setTimeout(() => {
+        typing.remove();
+        this.addMessage(answer.text, "bot", answer.actions || []);
+        this.showSuggestions(answer.next && answer.next.length ? answer.next : CHATBOT.suggestions.slice(0, 3));
+        companion.react(false); // فرحة صغيرة من الشخصية مع كل جواب
+        this.busy = false;
+      }, wait);
+    },
+
+    // أزرار تحت الجواب: فتح الاختبار أو قسم تخصص
+    runAction(action) {
+      this.toggle(false);
+      if (action === "quiz") { scrollToTarget("#quiz"); return; }
+      if (action === "guide") { scrollToTarget("#btec"); return; }
+      if (action.startsWith("schools")) { finder.select(action.split(":")[1] || "", true); scrollToTarget("#schools"); return; }
+      const id = action.split(":")[1];
+      scrollToTarget("#field-" + id, () => openDetails(id, true));
+    }
+  };
+
+  /* =========================================================
+     التشغيل
+     ========================================================= */
+  function init() {
+    companion.init();
+    chat.init();
+    renderTrack();
+    $("#quiz-hint").textContent = MASCOT.messages.question;
+    resetQuiz();
+    renderQuestion(0);
+    renderGuide();
+    finder.init();
+    $("#site-credit").innerHTML = `من عمل طالبات تخصص تكنولوجيا المعلومات BTEC<br>${SITE.school}<br>بإشراف المعلمة <strong>${SITE.teacher}</strong> 💜`;
+    refreshIcons();
+
+    // روابط التنقل داخل الصفحة
+    document.addEventListener("click", (e) => {
+      const link = e.target.closest("a[data-scroll]");
+      if (!link) return;
+      e.preventDefault();
+      scrollToTarget(link.getAttribute("href"));
+    });
+    $("#options").addEventListener("click", (e) => {
+      const btn = e.target.closest(".option");
+      if (btn) chooseOption(btn);
+    });
+    $("#quiz-back").addEventListener("click", () => { if (quiz.index > 0) goToQuestion(quiz.index - 1, -1); });
+
+    setupScrollStory();
+    watchSections();
+    watchScroll();
+    // إعادة حساب المواقع بعد تحميل الخطوط والصور
+    window.addEventListener("load", () => { if (hasGSAP) ScrollTrigger.refresh(); });
+  }
+
+  init();
+})();

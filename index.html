@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>مساري المهني | دليل تفاعلي للتوجيه المهني BTEC</title>
+  <meta name="description" content="مساري المهني: رحلة تفاعلية تساعدك تكتشف المجال المهني الأنسب لك خلال دقيقة، وتتعرف على تخصصات التعليم المهني والتقني BTEC. من إعداد طالبات تكنولوجيا المعلومات في مدرسة أم عمارة الثانوية الشاملة للبنات.">
+  <meta name="theme-color" content="#6C4FE0">
+  <meta name="color-scheme" content="light">
+  <meta property="og:title" content="مساري المهني – اكتشف مسارك في دقيقة">
+  <meta property="og:description" content="اختبار سريع من 6 أسئلة يقترح عليك تخصص BTEC الأنسب لك.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+  <!-- الخطوط: Reem Kufi للعناوين، Aref Ruqaa لشعار الملتقى، IBM Plex Sans Arabic للنصوص -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- صورة الشخصية الأولى تُحمَّل مبكرًا لأنها في أول شاشة -->
+  <link rel="preload" as="image" href="assets/mascot/frames/stand.webp">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#quiz">تخطَّ إلى الاختبار</a>
+
+  <!-- شريط تقدّم الرحلة (يمتلئ مع السكرول) -->
+  <div class="journey-bar" aria-hidden="true"><span id="journey-fill"></span></div>
+
+  <!-- الشريط العلوي -->
+  <header class="topbar" id="topbar">
+    <a href="#home" class="brand" data-scroll>
+      <img src="assets/favicon.svg" alt="" width="34" height="34">
+      <span>مساري المهني</span>
+    </a>
+    <nav class="topnav" aria-label="أقسام الرحلة">
+      <a href="#quiz" data-scroll>الاختبار</a>
+      <a href="#btec" data-scroll>التخصصات</a>
+      <a href="#schools" data-scroll>مدارس سحاب</a>
+    </nav>
+  </header>
+
+  <!-- مشهد الرحلة: ثابت خلف الصفحة. الرئيسية والاختبار فوقه مباشرة، وباقي الأقسام تنزلق فوقه كطبقات جديدة.
+       الطبقات من الخلف للأمام، وكل طبقة تتحرك بمقدار مختلف مع السكرول (انظري setupHero في app.js) -->
+  <div class="hero-scene" id="hero-scene" aria-hidden="true">
+    <!-- وهج الشمس خلف الجبال -->
+    <div class="layer hero-glow"></div>
+    <!-- الغيوم -->
+    <div class="layer hero-clouds">
+      <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMin slice">
+        <g fill="#fff" class="cloud-drift">
+          <ellipse cx="140" cy="90" rx="60" ry="15" opacity=".9"/><ellipse cx="165" cy="78" rx="30" ry="18" opacity=".9"/>
+          <ellipse cx="610" cy="60" rx="70" ry="16" opacity=".85"/><ellipse cx="585" cy="48" rx="34" ry="19" opacity=".85"/>
+          <ellipse cx="420" cy="150" rx="46" ry="11" opacity=".7"/>
+        </g>
+      </svg>
+    </div>
+    <!-- الجبال البعيدة -->
+    <div class="layer hero-far"><img src="assets/hero/mountains-far.webp" alt="" width="1800" height="576"></div>
+    <!-- الجبال القريبة والتلال الخضراء -->
+    <div class="layer hero-near"><img src="assets/hero/mountains-near.webp" alt="" width="1672" height="923"></div>
+    <!-- الطريق: «المسار» -->
+    <div class="layer hero-road"><img src="assets/hero/road.webp" alt="" width="1672" height="870"></div>
+    <div class="bubbles"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+
+  <main>
+    <!-- ================= 1) الرئيسية ================= -->
+    <section class="story hero" id="home" data-mascot="home" aria-labelledby="home-title">
+
+      <div class="hero-inner">
+        <div class="hero-text">
+          <h1 id="home-title" class="hero-title" data-split>مساري المهني</h1>
+          <p class="hero-slogan" data-split>من المهارة إلى الريادة</p>
+          <div class="hero-actions" data-hero>
+            <a href="#quiz" class="btn btn-primary btn-xl" id="start-btn" data-scroll>
+              اكتشف مسارك <i data-lucide="arrow-left" class="btn-arrow" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="#quiz" class="scroll-cue" data-scroll aria-label="انزل لبدء الرحلة">
+        <span>انزل وابدأ الرحلة</span>
+        <i data-lucide="chevrons-down" aria-hidden="true"></i>
+      </a>
+    </section>
+
+    <!-- ================= 2) الاختبار ================= -->
+    <section class="story quiz" id="quiz" data-mascot="quiz" aria-labelledby="question-title">
+      <div class="story-inner">
+        <p class="section-kicker" data-reveal>المحطة الأولى</p>
+        <h2 class="section-title" data-split>اكتشف مسارك</h2>
+
+        <!-- طريق التقدم: 6 محطات، والعلم يتحرك مع كل إجابة -->
+        <div class="track" aria-hidden="true" data-reveal>
+          <div class="track-line"><span id="track-fill"></span></div>
+          <ol class="track-stops" id="track-stops"></ol>
+        </div>
+
+        <div class="quiz-card glass" id="quiz-card">
+          <div class="quiz-head">
+            <button class="btn-icon" id="quiz-back" type="button" aria-label="السؤال السابق" disabled>
+              <i data-lucide="arrow-right" aria-hidden="true"></i>
+            </button>
+            <p class="progress-label" id="progress-label" aria-live="polite">السؤال 1 من 6</p>
+          </div>
+          <!-- رسائل مُرشدة أثناء الأسئلة تظهر هنا حتى لا تغطي البطاقات -->
+          <p class="quiz-hint" id="quiz-hint" role="status" aria-live="polite"></p>
+          <div class="question" id="question">
+            <h3 class="question-title" id="question-title" tabindex="-1"></h3>
+            <div class="options" id="options" role="group" aria-labelledby="question-title"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3) النتيجة (تظهر بعد آخر سؤال) ================= -->
+    <section class="story result" id="result" data-mascot="result" aria-labelledby="result-title" hidden>
+      <div id="result-scene"></div>
+      <div class="story-inner" id="result-content"></div>
+    </section>
+
+    <!-- ================= 4) مقدمة التخصصات ================= -->
+    <section class="story btec" id="btec" data-mascot="btec" aria-labelledby="btec-title">
+      <div class="story-inner">
+        <p class="section-kicker" data-reveal>المحطة التالية</p>
+        <h2 class="section-title" id="btec-title" data-split>دليل التخصصات</h2>
+        <div class="glass info-box" id="btec-info" data-reveal></div>
+        <div class="field-jump" id="field-jump" data-reveal></div>
+      </div>
+    </section>
+
+    <!-- ================= 5) مشهد لكل تخصص (يُبنى من data.js) ================= -->
+    <div id="fields"></div>
+
+    <!-- ================= 5ب) باقي تخصصات BTEC (بطاقات) ================= -->
+    <section class="story more" id="more" data-mascot="field" aria-labelledby="more-title">
+      <div class="story-inner">
+        <p class="section-kicker" data-reveal>تخصصات BTEC غير متوفرة حاليًا بسحاب</p>
+        <h2 class="section-title" id="more-title" data-split>كمان في تخصصات</h2>
+        <div class="more-grid" id="more-fields"></div>
+      </div>
+    </section>
+
+    <!-- ================= 5ج) مدارس لواء سحاب: اختار التخصص ← المدارس والخريطة ================= -->
+    <section class="story schools" id="schools" data-mascot="schools" aria-labelledby="schools-title">
+      <div class="story-inner">
+        <p class="section-kicker" data-reveal>مديرية التربية والتعليم للواء سحاب</p>
+        <h2 class="section-title" id="schools-title" data-split>وين بدرس تخصصي؟</h2>
+        <p class="glass schools-intro" id="schools-intro" data-reveal></p>
+
+        <div class="finder glass" data-reveal>
+          <p class="finder-label">اختار التخصص</p>
+          <div class="finder-fields" id="finder-fields" role="group" aria-label="اختار التخصص"></div>
+          <div class="finder-gender" id="finder-gender" role="group" aria-label="نوع المدرسة">
+            <button type="button" data-gender="all" aria-pressed="true">الكل</button>
+            <button type="button" data-gender="f" aria-pressed="false">مدارس طالبات</button>
+            <button type="button" data-gender="m" aria-pressed="false">مدارس طلاب</button>
+          </div>
+        </div>
+
+        <p class="finder-count" id="finder-count" role="status" aria-live="polite"></p>
+        <div class="finder-results">
+          <div class="finder-map" id="finder-map" aria-label="خريطة مدارس سحاب"></div>
+          <ol class="finder-list" id="finder-list"></ol>
+        </div>
+        <div class="finder-notes">
+          <div class="fn-box" id="finder-missing"></div>
+          <div class="fn-box" id="finder-source"></div>
+        </div>
+      </div>
+      <!-- سطر الشكر في آخر الموقع (النص من SITE في data.js) -->
+      <p class="site-credit" id="site-credit"></p>
+    </section>
+
+  </main>
+
+  <!-- ================= الشخصية المرافقة «مُرشدة» ================= -->
+  <!-- مُرشدة واحدة ثابتة أسفل الشاشة طوال الرحلة: كبيرة في الرئيسية ثم تصغر -->
+  <div class="companion is-big" id="companion">
+    <div class="companion-bubble" id="companion-bubble" role="status" aria-live="polite"></div>
+    <button class="companion-btn" id="companion-btn" type="button" aria-label="اسأل مُرشدة: افتح المحادثة" aria-controls="chat" aria-expanded="false">
+      <img id="companion-img" src="assets/mascot/frames/stand.webp" alt="" width="402" height="640">
+      <!-- علامة صغيرة تدل أن الشخصية تتكلم: اضغط عليها لتسألها -->
+      <span class="chat-badge" aria-hidden="true"><i data-lucide="message-circle"></i></span>
+    </button>
+  </div>
+
+  <!-- ================= المحادثة مع «مُرشدة» (Chatbot) ================= -->
+  <section class="chat" id="chat" role="dialog" aria-labelledby="chat-title" hidden>
+    <header class="chat-head">
+      <span class="chat-avatar"><img src="assets/mascot/frames/stand.webp" alt="" width="402" height="640"></span>
+      <div class="chat-head-text">
+        <h2 id="chat-title"></h2>
+        <p id="chat-sub"></p>
+      </div>
+      <button class="chat-close" id="chat-close" type="button" aria-label="إغلاق المحادثة">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="chat-log" id="chat-log" aria-live="polite"></div>
+    <div class="chat-suggest" id="chat-suggest" aria-label="أسئلة مقترحة"></div>
+    <form class="chat-form" id="chat-form" autocomplete="off">
+      <input class="chat-input" id="chat-input" type="text" maxlength="200" aria-label="اكتب سؤالك">
+      <button class="chat-send" type="submit" aria-label="إرسال السؤال"><i data-lucide="send" aria-hidden="true"></i></button>
+    </form>
+  </section>
+
+  <!-- المكتبات: GSAP وScrollTrigger للحركات، Lucide للأيقونات، canvas-confetti للاحتفال -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollToPlugin.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <!-- ملفات الموقع -->
+  <script src="js/data.js" defer></script>
+  <script src="js/schools.js" defer></script>
+  <script src="js/knowledge.js" defer></script>
+  <script src="js/scenes.js" defer></script>
+  <script src="js/chatbot.js" defer></script>
+  <script src="js/card.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
