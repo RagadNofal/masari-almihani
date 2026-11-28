@@ -773,3 +773,22 @@ a { color: var(--primary-ink); }
 .fd-close { position: absolute; top: 14px; left: 14px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 12px; background: var(--c-soft); color: var(--c-ink); font-size: 1.2rem; cursor: pointer; z-index: 1; }
 .fd-where { width: 100%; margin-top: 16px; }
 .fd-none { display: flex; align-items: center; gap: 6px; margin-top: 16px; padding: 10px 12px; background: var(--c-soft); border-radius: 12px; color: var(--c-ink); font-weight: 700; font-size: .92rem; }
+
+/* رسمة التخصص أعلى النافذة (نفس مشهد التخصص، مصغّر) */
+.fdialog.has-scene { border-top: 0; padding-top: 0; }
+.fd-scene { position: relative; height: 230px; margin: 0 -18px 14px; overflow: hidden; background: linear-gradient(180deg, var(--c-soft), #F3E2E8 70%, #fff); }
+.fdialog .fd-scene .scene-bg { inset: 0; height: 100%; }
+.fdialog .fd-scene .scene-bg > .layer.sc-photo { inset: 0; height: 100%; background-position: center 70%; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%); mask-image: linear-gradient(to bottom, #000 70%, transparent 100%); }
+.fdialog .fd-scene .scene-art { top: 4%; height: 78%; width: auto; inset-inline: 6%; }
+.fd-scene .bubbles { display: none; }
+.fd-scene .art-in { animation: fd-pop .7s var(--ease) both; }
+.fd-scene .art-item:nth-child(2) .art-in { animation-delay: .08s; }
+.fd-scene .art-item:nth-child(3) .art-in { animation-delay: .16s; }
+.fd-scene .art-item:nth-child(4) .art-in { animation-delay: .24s; }
+.fd-scene .art-item:nth-child(5) .art-in { animation-delay: .32s; }
+@keyframes fd-pop { from { opacity: 0; transform: translateY(22px) scale(.9); } }
+.fdialog.has-scene .fd-close { background: rgba(255, 255, 255, .85); z-index: 3; }
+.fdialog.has-scene .field-title { padding-left: 0; }
+@media (min-width: 640px) { .fd-scene { height: 300px; } .fdialog .fd-scene .scene-art { inset-inline: 22%; top: 6%; } }
+/* أيقونة صورة طويلة (مثل الميدالية) ما تطلع برا مربعها */
+.field-icon.is-img img { width: 82%; height: 82%; object-fit: contain; }

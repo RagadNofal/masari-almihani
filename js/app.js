@@ -564,8 +564,11 @@
     const f = FIELDS[id], n = SCHOOLS.filter((s) => s.fields.some((x) => x.id === id)).length;
     const dlg = $("#field-dialog");
     dlg.setAttribute("style", fieldStyle(f));
+    const scene = f.art && f.art.length ? `<div class="fd-scene">${SCENES.build("fd-" + id, f, { field: id, scene: f.scene })}</div>` : "";
+    dlg.classList.toggle("has-scene", !!scene);
     $("#fd-body").innerHTML = `
       <button type="button" class="fd-close" data-close aria-label="إغلاق">${icon("x")}</button>
+      ${scene}
       <div class="field-title">
         <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
         <h2 id="fd-title">${f.name}</h2>
@@ -589,6 +592,7 @@
         ? `<button type="button" class="btn btn-primary fd-where" data-where="${id}">${icon("map-pin")} وين بدرسه بسحاب؟ (${n === 1 ? "مدرسة وحدة" : n === 2 ? "مدرستين" : n + " مدارس"})</button>`
         : `<p class="fd-none">${icon("info")} هاد التخصص مش متوفر حاليًا بمدارس لواء سحاب.</p>`}`;
     refreshIcons();
+    if (scene) playSceneFrames($("#fd-body"));
     dlg.showModal();
     dlg.scrollTop = 0;
   }
