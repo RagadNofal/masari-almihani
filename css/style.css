@@ -125,6 +125,9 @@ a { color: var(--primary-ink); }
   background: linear-gradient(to bottom, var(--bg), rgba(246, 244, 255, 0));
 }
 .story.hero::before { display: none; }
+/* الأقسام اللي مش على الشاشة: نوقف حركاتها المتكررة (فقاعات، رسومات) عشان السكرول يضل سلس */
+.story.is-away *, .story.is-away *::before, .story.is-away *::after { animation: none !important; }
+.story.is-away .glass { backdrop-filter: none; -webkit-backdrop-filter: none; } /* التغبيش غالي، ما بنحتاجه برا الشاشة */
 .story-inner { position: relative; z-index: 2; width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
 
 .section-kicker, .kicker {
@@ -136,7 +139,7 @@ a { color: var(--primary-ink); }
 
 /* كشف الكلمات: كل كلمة تصعد من خلف قناع (تُقسَّم بالجافاسكربت) */
 .word { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .1em .03em .16em; margin: -.1em 0 -.16em; }
-.word > span { display: inline-block; will-change: transform; }
+.word > span { display: inline-block; } /* بدون will-change دائم: GSAP بيعطيها طبقة بس وقت الحركة */
 
 .glass {
   background: var(--glass); border: 1px solid rgba(255, 255, 255, .9);
@@ -147,7 +150,7 @@ a { color: var(--primary-ink); }
 /* ---------- 6) طبقات المشهد ---------- */
 /* المشهد خلف أول شاشة من القسم. على الموبايل تأخذ التلال الجزء السفلي فقط حتى لا تتكبّر كثيرًا */
 .scene-bg { position: absolute; inset: 0 0 auto 0; height: 115vh; height: 115svh; z-index: 0; pointer-events: none; }
-.scene-bg > .layer { position: absolute; inset: 12% 0 auto 0; height: 52%; will-change: transform; }
+.scene-bg > .layer { position: absolute; inset: 12% 0 auto 0; height: 52%; }
 /* مشهد الرئيسية: طبقات من الخلف للأمام:
    السماء ← الجبال البعيدة ← الجبال القريبة ← الطريق */
 /* المشهد ثابت خلف الصفحة كلها (سماء الغروب خلفه) */
@@ -159,7 +162,7 @@ a { color: var(--primary-ink); }
    - الجبال: رأسها يبدأ عند نقطة ثابتة (top) والجزء الزائد ينزل تحت الشاشة خلف الطبقات الأمامية.
    - العرض لا يقل عن عرض الشاشة، ولا عن ارتفاع كافٍ (vh × نسبة الصورة) حتى لا تظهر فراغات.
    - كل طبقة تبدأ قبل نهاية التي خلفها، فلا يظهر فراغ بينها. */
-.hero-scene > .layer { position: absolute; inset: 0; height: auto; transform-origin: 50% 100%; }
+.hero-scene > .layer { position: absolute; inset: 0; height: auto; transform-origin: 50% 100%; will-change: transform; } /* كل طبقة على طبقة رسم خاصة فالسكرول ما يعيد رسمها */
 /* التوسيط بحساب left (نصف العرض) بدل translate، لأن GSAP يستخدم transform لحركة الماوس */
 .hero-scene > .layer > img { position: absolute; height: auto; max-width: none; }
 .hero-scene > .hero-glow { inset: 0 0 auto 0; height: 75%; background: radial-gradient(ellipse at 70% 80%, rgba(255, 196, 160, .75), rgba(255, 196, 160, 0) 60%); }
@@ -186,7 +189,7 @@ a { color: var(--primary-ink); }
           mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 78%, transparent 100%);
 }
 /* عناصر المشهد المرسومة (حاسوب، لابتوب، خادم…) */
-.scene-art.has-items .art-item { position: absolute; will-change: transform; }
+.scene-art.has-items .art-item { position: absolute; }
 .art-item .art-drawing { display: block; width: 100%; height: auto; overflow: visible; }
 .art-item img { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 18px rgba(60, 30, 110, .22)); }
 .art-item img.m-float { animation: bob 5s ease-in-out infinite; }
@@ -196,7 +199,7 @@ a { color: var(--primary-ink); }
 @keyframes glow { 50% { opacity: .65; } }
 @keyframes wobble { 0%, 100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-10px); } }
 
-.scene-art { position: absolute; inset-inline: 4%; top: calc(var(--topbar) + 16px); height: 34vh; height: 34svh; will-change: transform; }
+.scene-art { position: absolute; inset-inline: 4%; top: calc(var(--topbar) + 16px); height: 34vh; height: 34svh; }
 .scene-art .layer { position: absolute; inset: 0; }
 .art-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .scene-art.has-image .art-back, .scene-art.has-image .art-front { display: none; }

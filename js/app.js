@@ -16,6 +16,8 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const hasGSAP = !!(window.gsap && window.ScrollTrigger);
   if (hasGSAP) gsap.registerPlugin(ScrollTrigger, window.ScrollToPlugin || {});
+  // على الموبايل: شريط العنوان لما يختفي ويرجع ما يعيد حساب الحركات (كان يعمل قفزات)
+  if (hasGSAP) ScrollTrigger.config({ ignoreMobileResize: true });
 
   let currentKey = "home"; // القسم الظاهر حاليًا (home / quiz / result / btec / field / schools)
 
@@ -835,19 +837,20 @@
       .from(splitWords($(".hero-slogan")), { yPercent: 115, duration: .9, stagger: .07 }, .7)
       .from(".hero-actions", { y: 24, opacity: 0, duration: .8 }, 1);
 
-    // الرحلة داخل المشهد عند السكرول (الرئيسية مثبّتة خلال هذه المسافة)
+    // الرحلة داخل المشهد عند السكرول: بدون تثبيت (pin) عشان الصفحة ما «تعلق»،
+    // الحركة ماشية مع السكرول الطبيعي طول ما الرئيسية على الشاشة
     gsap.timeline({
       defaults: { ease: "none" },
-      scrollTrigger: { trigger: "#home", start: "top top", end: "+=110%", scrub: .6, pin: true, anticipatePin: 1 }
+      scrollTrigger: { trigger: "#home", start: "top top", end: "bottom top", scrub: .3 }
     })
-      .to(".hero-text", { yPercent: -45, opacity: 0, duration: .45 }, 0)
+      .to(".hero-text", { yPercent: -30, opacity: 0, duration: .5 }, 0)
       .to(".hero-clouds", { yPercent: -25 }, 0)
-      .to(".hero-glow", { scale: 1.15, opacity: .6 }, 0)
+      .to(".hero-glow", { opacity: .6 }, 0)   // شفافية بس (تكبير التدرّج كان يعيد الرسم كل إطار)
       // نبدأ من قيم صريحة حتى لا تتأثر بقيم حركة الافتتاح
-      // الجبال تكبر وترتفع لأننا نقترب منها، فتملأ مكان النص الذي يختفي
-      .fromTo(".hero-far", { scale: 1, yPercent: 0 }, { scale: 1.18, yPercent: -14, immediateRender: false }, 0)
-      .fromTo(".hero-near", { scale: 1, yPercent: 0 }, { scale: 1.3, yPercent: -10, immediateRender: false }, 0)
-      .fromTo(".hero-road", { scale: 1, yPercent: 0 }, { scale: 1.7, yPercent: 8, immediateRender: false }, 0);
+      // الجبال تكبر وترتفع لأننا نقترب منها
+      .fromTo(".hero-far", { scale: 1, yPercent: 0 }, { scale: 1.12, yPercent: -10, immediateRender: false }, 0)
+      .fromTo(".hero-near", { scale: 1, yPercent: 0 }, { scale: 1.2, yPercent: -8, immediateRender: false }, 0)
+      .fromTo(".hero-road", { scale: 1, yPercent: 0 }, { scale: 1.35, yPercent: 6, immediateRender: false }, 0);
 
     // مُرشدة تصغر وتنتقل للزاوية بمجرد أن يبدأ الزائر بالسكرول
     ScrollTrigger.create({
@@ -918,6 +921,12 @@
       entries.forEach((e) => { if (e.isIntersecting) enterSection(e.target); });
     }, { rootMargin: "-45% 0px -45% 0px" });
     $$("section.story").forEach((s) => io.observe(s));
+
+    // الأقسام البعيدة عن الشاشة توقف حركاتها المتكررة (CSS: .is-away) فالسكرول يضل سلس
+    const away = new IntersectionObserver((entries) => {
+      entries.forEach((e) => e.target.classList.toggle("is-away", !e.isIntersecting));
+    }, { rootMargin: "150px 0px" });
+    $$("section.story").forEach((s) => away.observe(s));
   }
 
   // المشي مع السكرول + خلفية الشريط العلوي
