@@ -256,7 +256,8 @@ a { color: var(--primary-ink); }
 .hero-text { text-align: center; will-change: transform; }
 .hero-title {
   font-size: clamp(3rem, 15vw, 6rem); line-height: 1.25; color: #2E1A5C; margin-top: 6px;
-  text-shadow: 0 2px 30px rgba(255, 255, 255, .9);
+  /* التوهج الأبيض كـ filter على العنوان كله (مش text-shadow) عشان ما ينقص على شكل مربعات حوالين كل كلمة */
+  filter: drop-shadow(0 2px 14px rgba(255, 255, 255, .85));
 }
 .hero-slogan { font-family: var(--font-script); font-weight: 700; font-size: clamp(1.5rem, 7vw, 2.4rem); line-height: 1.5; color: var(--primary-ink); }
 .hero-actions { margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -284,7 +285,7 @@ a { color: var(--primary-ink); }
 /* الاختبار يكمل فوق نفس المشهد بدون فاصل */
 .story.quiz { background: transparent; }
 .story.quiz::before { display: none; }
-.quiz .section-title { text-shadow: 0 2px 24px rgba(255, 255, 255, .9); }
+.quiz .section-title { filter: drop-shadow(0 2px 12px rgba(255, 255, 255, .85)); } /* توهج بدون مربعات حوالين الكلمات */
 .quiz .story-inner { max-width: 820px; text-align: center; }
 .track { position: relative; margin: 4px auto 14px; max-width: 520px; padding: 0 10px; }
 .track-line { position: absolute; top: 15px; inset-inline: 24px; height: 6px; background: rgba(255, 255, 255, .85); border-radius: 6px; overflow: hidden; }
@@ -533,6 +534,10 @@ a { color: var(--primary-ink); }
   transition: transform .6s var(--ease), opacity .4s;
 }
 .companion.is-hidden { transform: translateY(130%); opacity: 0; }
+/* على الموبايل: وقت أسئلة الاختبار تنزل مُرشدة كلها لتحت عشان ما تغطي الخيارات (نصيحتها مكتوبة داخل بطاقة السؤال) */
+@media (max-width: 639px) {
+  .companion.is-tucked { transform: translateY(130%); opacity: 0; pointer-events: none; }
+}
 .companion-btn { transition: height .7s var(--ease); }
 .companion.is-big .companion-btn { height: min(30vh, 260px); }
 .companion.is-big .companion-bubble { margin-inline-start: 0; }

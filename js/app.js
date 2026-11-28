@@ -891,6 +891,8 @@
     // مُرشدة ظاهرة دائمًا: كبيرة في الرئيسية، وتصغر بعدها
     if (key !== "home") companion.setBig(false);
     companion.setPlace(key);
+    // على الموبايل تنزل مُرشدة وقت الأسئلة عشان ما تغطي الخيارات (CSS: .is-tucked)
+    companion.el.classList.toggle("is-tucked", key === "quiz");
 
     $$(".topnav a").forEach((a) => {
       const target = a.getAttribute("href").slice(1);
