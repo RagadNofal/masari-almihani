@@ -506,58 +506,35 @@
       <p>${BTEC_INFO.text}</p>
       <ul>${BTEC_INFO.certificates.map((c) => `<li>${icon("award")} ${c}</li>`).join("")}</ul>
       <p>${BTEC_INFO.after}</p>`;
-    $("#field-jump").innerHTML = FIELD_ORDER.map((id) => {
-      const f = FIELDS[id];
-      return `<a href="#field-${id}" data-scroll style="${fieldStyle(f)}"><span class="jump-icon${iconClass(f)}">${fieldIcon(f)}</span>${f.name}</a>`;
-    }).join("");
-
-    $("#fields").innerHTML = MAIN_FIELDS.map((id, n) => {
-      const f = FIELDS[id];
+    // تجربة: شبكة كروت للتخصصات المتوفرة بسحاب، وكل كرت بيفتح نافذة التفاصيل
+    const sahabN = (id) => SCHOOLS.filter((s) => s.fields.some((x) => x.id === id)).length;
+    $("#field-grid").innerHTML = MAIN_FIELDS.map((id) => {
+      const f = FIELDS[id], n = sahabN(id);
       return `
-        <section class="story field-scene" id="field-${id}" data-mascot="field" style="${fieldStyle(f)}" aria-labelledby="title-${id}">
-          ${SCENES.build("f-" + id, f, { field: id, scene: f.scene })}
-          <div class="story-inner">
-            <article class="glass field-panel" data-panel>
-              <span class="field-num" aria-hidden="true">${String(n + 1).padStart(2, "0")}</span>
-              <div class="field-title">
-                <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
-                <h2 id="title-${id}">${f.name}${f.isNew ? ' <span class="new-tag">جديد</span>' : ""}</h2>
-              </div>
-              <p class="field-desc">${f.description}</p>
-              <p class="field-sub">${icon("briefcase")} مهن ممكن تشتغلها</p>
-              <ul class="chips">${f.jobs.map((j) => `<li>${j}</li>`).join("")}</ul>
-              ${detailsHtml(f)}
-            </article>
-          </div>
-        </section>`;
+        <button type="button" class="fcard" id="field-${id}" data-open="${id}" style="${fieldStyle(f)}">
+          <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
+          <strong class="fcard-name">${f.name}${f.isNew ? ' <span class="new-tag">جديد</span>' : ""}</strong>
+          <span class="fcard-desc">${f.description}</span>
+          <span class="fcard-meta">${icon("map-pin")} ${n === 1 ? "مدرسة وحدة" : n === 2 ? "مدرستين" : n + " مدارس"} بسحاب</span>
+        </button>`;
     }).join("");
-
-    // باقي التخصصات: بطاقات بنفس التفاصيل (حتى تتوفر صور مشاهدها)
-    $("#more-fields").innerHTML = FIELD_ORDER.filter((id) => !MAIN_FIELDS.includes(id)).map((id) => {
-      const f = FIELDS[id];
-      return `
-        <article class="glass more-card" id="field-${id}" style="${fieldStyle(f)}" data-reveal aria-labelledby="title-${id}">
-          <div class="field-title">
-            <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
-            <h3 id="title-${id}">${f.name}${f.isNew ? ' <span class="new-tag">جديد</span>' : ""}</h3>
-          </div>
-          <p class="field-desc">${f.description}</p>
-          <p class="field-sub">${icon("briefcase")} مهن ممكن تشتغلها</p>
-          <ul class="chips">${f.jobs.map((j) => `<li>${j}</li>`).join("")}</ul>
-          ${detailsHtml(f)}
-        </article>`;
-    }).join("");
-    $("#more-fields").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-details]");
-      if (btn) openDetails(btn.dataset.details, false, true);
+    const others = FIELD_ORDER.filter((id) => !MAIN_FIELDS.includes(id));
+    $("#field-other").innerHTML = `
+      <p class="fother-title">${icon("info")} تخصصات BTEC مش متوفرة حاليًا بمدارس سحاب</p>
+      <div class="fother-list">${others.map((id) => {
+        const f = FIELDS[id];
+        return `<button type="button" id="field-${id}" data-open="${id}" style="${fieldStyle(f)}"><span class="jump-icon${iconClass(f)}">${fieldIcon(f)}</span>${f.name}</button>`;
+      }).join("")}</div>`;
+    $("#btec").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-open]");
+      if (btn) openDetails(btn.dataset.open);
     });
-
-    playSceneFrames($("#fields"));
-    $("#fields").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-details]");
-      if (btn) openDetails(btn.dataset.details, false, true);
+    const dlg = $("#field-dialog");
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg || e.target.closest("[data-close]")) dlg.close();
+      const w = e.target.closest("[data-where]");
+      if (w) { dlg.close(); finder.select(w.dataset.where, true); scrollToTarget("#schools"); }
     });
-    loadSceneImages($("#fields"));
   }
 
   // تفاصيل التخصص (شو بيدرس، المهارات، الطريق بعد الثانوية) – مشتركة بين المشاهد والبطاقات
@@ -583,16 +560,39 @@
       </div>`;
   }
 
-  function openDetails(id, scroll, toggle) {
-    const btn = $(`[data-details="${id}"]`);
-    const box = $("#details-" + id);
-    const open = toggle ? !box.classList.contains("is-open") : true;
-    box.classList.toggle("is-open", open);
-    btn.setAttribute("aria-expanded", String(open));
-    // تحديث مواقع حركات السكرول بعد تغيّر الارتفاع
-    if (hasGSAP) setTimeout(() => ScrollTrigger.refresh(), 520);
-    if (scroll && open) setTimeout(() => btn.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" }), 200);
+  function openDetails(id) {
+    const f = FIELDS[id], n = SCHOOLS.filter((s) => s.fields.some((x) => x.id === id)).length;
+    const dlg = $("#field-dialog");
+    dlg.setAttribute("style", fieldStyle(f));
+    $("#fd-body").innerHTML = `
+      <button type="button" class="fd-close" data-close aria-label="إغلاق">${icon("x")}</button>
+      <div class="field-title">
+        <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
+        <h2 id="fd-title">${f.name}</h2>
+      </div>
+      <p class="field-desc">${f.description}</p>
+      <p class="field-sub">${icon("briefcase")} مهن ممكن تشتغلها</p>
+      <ul class="chips">${f.jobs.map((j) => `<li>${j}</li>`).join("")}</ul>
+      <div class="details-grid">
+        <div><p class="field-sub">${icon("book-open")} شو بيدرس الطالب</p>
+          <ul class="list">${f.study.map((s) => `<li>${s}</li>`).join("")}</ul></div>
+        <div><p class="field-sub">${icon("star")} المهارات اللي بيكتسبها</p>
+          <ul class="chips">${f.skills.map((s) => `<li>${s}</li>`).join("")}</ul></div>
+        <div><p class="field-sub">${icon("signpost")} طريقه بعد الثانوية</p>
+          <div class="paths">
+            <div class="path-item">${icon("building-2")}<div><strong>سوق العمل</strong><p>${f.paths.work}</p></div></div>
+            <div class="path-item">${icon("rocket")}<div><strong>المشروع الخاص</strong><p>${f.paths.business}</p></div></div>
+            <div class="path-item">${icon("graduation-cap")}<div><strong>الجامعة</strong><p>${f.paths.university}</p></div></div>
+          </div></div>
+      </div>
+      ${n
+        ? `<button type="button" class="btn btn-primary fd-where" data-where="${id}">${icon("map-pin")} وين بدرسه بسحاب؟ (${n === 1 ? "مدرسة وحدة" : n === 2 ? "مدرستين" : n + " مدارس"})</button>`
+        : `<p class="fd-none">${icon("info")} هاد التخصص مش متوفر حاليًا بمدارس لواء سحاب.</p>`}`;
+    refreshIcons();
+    dlg.showModal();
+    dlg.scrollTop = 0;
   }
+
 
   // إذا وُجدت رسمة جاهزة في assets/scenes تُعرض بدل الرسمة المبنية بالكود
   function loadSceneImages(root) {
@@ -895,7 +895,7 @@
     if (key !== "home") companion.setBig(false);
     companion.setPlace(key);
     // على الموبايل تنزل مُرشدة وقت الأسئلة عشان ما تغطي الخيارات (CSS: .is-tucked)
-    companion.el.classList.toggle("is-tucked", key === "quiz");
+    companion.el.classList.toggle("is-tucked", key === "quiz" || key === "btec");
 
     $$(".topnav a").forEach((a) => {
       const target = a.getAttribute("href").slice(1);
