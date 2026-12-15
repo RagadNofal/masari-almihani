@@ -336,23 +336,56 @@
   /* =========================================================
      الاختبار
      ========================================================= */
-  const quiz = { index: 0, answers: [], order: [], locked: false, done: false };
+  // answers: رمز المجموعة بالأسئلة العامة، ورمز التخصص بالأسئلة الأدق، أو NONE
+  const NONE = "NONE";
+  const GENERAL_N = QUIZ_GENERAL.length;
+  const quiz = { index: 0, answers: [], orders: {}, locked: false, done: false };
 
   function resetQuiz() {
     quiz.index = 0;
     quiz.answers = [];
+    quiz.orders = {};
     quiz.locked = false;
     quiz.done = false;
-    quiz.order = QUESTIONS.map((q) => shuffle(q.options));
+    renderTrack();
+  }
+
+  // يرتب الاختيارات من الأقوى للأضعف حسب أوزان الأسئلة
+  function rank(ids) {
+    const scores = {};
+    ids.forEach((id, i) => { scores[id] = (scores[id] || 0) + QUIZ_WEIGHTS[i]; });
+    return Object.keys(scores).sort((a, b) => scores[b] - scores[a]);
+  }
+
+  // خطوات الاختبار حسب أجوبة الطالب لحد هلأ: العامة، وبعدها أسئلة المجموعة الأقرب
+  function quizSteps() {
+    const steps = QUIZ_GENERAL.map((q, n) => ({ key: "general" + n, q }));
+    const general = quiz.answers.slice(0, GENERAL_N);
+    if (general.length < GENERAL_N) return steps;
+    const groups = rank(general);
+    const add = (group, from, to) => QUIZ_DEEP[group].slice(from, to).forEach((q, k) =>
+      steps.push({ key: group + (from + k), q, group, canSkip: group === groups[0] && from + k === 0 }));
+    const second = groups[1] || QUIZ_GROUPS[groups[0]].next;
+    if (quiz.answers[GENERAL_N] === NONE) { add(groups[0], 0, 1); add(second, 0, 3); }
+    else add(groups[0], 0, 3);
+    return steps;
+  }
+
+  const quizTotal = () => Math.max(quizSteps().length, GENERAL_N * 2);
+
+  function stepOptions(step) {
+    if (!quiz.orders[step.key]) quiz.orders[step.key] = shuffle(step.q.options);
+    return quiz.orders[step.key];
   }
 
   function renderTrack() {
-    $("#track-stops").innerHTML = QUESTIONS.map((_, i) => `<li>${i + 1}</li>`).join("");
+    $("#track-stops").innerHTML = Array.from({ length: quizTotal() }, (_, i) => `<li>${i + 1}</li>`).join("");
   }
 
   function updateTrack() {
-    const total = QUESTIONS.length;
-    const answered = quiz.answers.filter(Boolean).length;
+    const total = quizTotal();
+    if ($$("#track-stops li").length !== total) renderTrack();
+    const answered = quiz.answers.length;
     $("#track-fill").style.transform = `scaleX(${Math.min(answered, total - 1) / (total - 1)})`;
     $$("#track-stops li").forEach((li, i) => {
       li.classList.toggle("is-done", !!quiz.answers[i] && i !== quiz.index);
@@ -362,31 +395,36 @@
 
   // direction: 1 = للأمام، -1 = للخلف
   function renderQuestion(direction = 0) {
-    const total = QUESTIONS.length;
+    const steps = quizSteps();
+    const total = quizTotal();
     const i = quiz.index;
-    const q = QUESTIONS[i];
+    const step = steps[i];
 
     $("#progress-label").textContent = `السؤال ${i + 1} من ${total}`;
     $("#quiz-back").disabled = i === 0;
-    $("#question-title").textContent = q.text;
+    $("#question-title").textContent = step.q.text;
 
     const box = $("#options");
     box.classList.remove("is-locked");
-    box.innerHTML = quiz.order[i].map((opt) => {
-      const f = FIELDS[opt.fields[0]]; // لون البطاقة من أول تخصص في الخيار
-      const key = opt.fields.join(",");
-      const visual = opt.image ? `<img src="${opt.image}" alt="" loading="lazy">` : icon(opt.icon);
-      const selected = quiz.answers[i] === key;
+    box.classList.toggle("is-deep", !!step.group);
+    box.innerHTML = stepOptions(step).map((opt) => {
+      const f = FIELDS[step.group ? opt.id : QUIZ_GROUPS[opt.id].color];
+      const wide = opt.image.startsWith("hero/"); // مناظر الطبيعة تغطي مساحة الصورة كلها
+      const selected = quiz.answers[i] === opt.id;
       return `
-        <button type="button" class="option${selected ? " is-selected" : ""}" data-fields="${key}"
+        <button type="button" class="option${selected ? " is-selected" : ""}" data-answer="${opt.id}"
                 style="${fieldStyle(f)}" aria-pressed="${selected}">
-          <span class="option-icon">${visual}</span>
-          <span>${opt.text}</span>
+          <span class="option-art${wide ? " is-wide" : ""}" aria-hidden="true"><img src="assets/${opt.image}" alt=""></span>
+          <span class="option-text">${opt.text}</span>
         </button>`;
     }).join("");
-    refreshIcons();
+    const skip = $("#quiz-skip");
+    skip.hidden = !step.canSkip;
+    skip.setAttribute("aria-pressed", String(quiz.answers[i] === NONE));
     updateTrack();
     quiz.locked = false;
+    // نجهّز صور السؤال الجاي من هلأ عشان تطلع فورًا
+    if (steps[i + 1]) stepOptions(steps[i + 1]).forEach((o) => { new Image().src = `assets/${o.image}`; });
 
     // حركة دخول السؤال: في الاتجاه العربي، التقدم يأتي من اليسار
     if (hasGSAP && !reducedMotion) {
@@ -394,6 +432,10 @@
       gsap.from("#options .option", { y: 24, opacity: 0, duration: .45, stagger: .06, ease: "power3.out", delay: .05, clearProps: "transform,opacity" });
     }
 
+    if (direction > 0) {
+      if (i === GENERAL_N) companion.say(MASCOT.messages.deeper, 3500);
+      else if (i === GENERAL_N + 1 && quiz.answers[GENERAL_N] === NONE) companion.say(MASCOT.messages.switched, 3500);
+    }
     if (i === total - 1) companion.say(MASCOT.messages.lastQuestion, 3500);
     if (direction) $("#question-title").focus({ preventScroll: true });
   }
@@ -405,6 +447,22 @@
     } else swap();
   }
 
+  // إذا رجع الطالب وغيّر جواب بيحدد الطريق، الأجوبة الأدق اللي بعده ما عاد إلها معنى
+  function setAnswer(i, id) {
+    const old = quiz.answers[i];
+    quiz.answers[i] = id;
+    if (old === undefined || old === id) return;
+    if (i < GENERAL_N) quiz.answers.length = Math.min(quiz.answers.length, GENERAL_N);
+    else if (old === NONE || id === NONE) quiz.answers.length = i + 1;
+  }
+
+  function skipGroup() {
+    if (quiz.locked) return;
+    quiz.locked = true;
+    setAnswer(quiz.index, NONE);
+    goToQuestion(quiz.index + 1, 1);
+  }
+
   function chooseOption(btn) {
     if (quiz.locked) return;
     quiz.locked = true;
@@ -414,12 +472,12 @@
     $("#options").classList.add("is-locked");
     if (hasGSAP && !reducedMotion) gsap.fromTo(btn, { scale: 1 }, { scale: 1.06, duration: .18, yoyo: true, repeat: 1, clearProps: "transform" });
 
-    quiz.answers[quiz.index] = btn.dataset.fields; // مثل "ENG,AVI,CON"
+    setAnswer(quiz.index, btn.dataset.answer);
     companion.react();
     updateTrack();
 
     setTimeout(() => {
-      if (quiz.index < QUESTIONS.length - 1) goToQuestion(quiz.index + 1, 1);
+      if (quiz.index < quizSteps().length - 1) goToQuestion(quiz.index + 1, 1);
       else finishQuiz();
     }, reducedMotion ? 300 : 750);
   }
@@ -427,31 +485,28 @@
   /* =========================================================
      النتيجة
      ========================================================= */
+  const schoolsCount = (id) => SCHOOLS.filter((s) => s.fields.some((x) => x.id === id)).length;
+  const schoolsText = (n) => (n === 1 ? "مدرسة وحدة" : n === 2 ? "مدرستين" : `${n} مدارس`);
+
+  // top: التخصص الأنسب | others: باقي تخصصات المجموعة، الأقرب أولًا | reasons: اختيارات الطالب اللي وصّلته
   function computeResult() {
-    const scores = {};
-    FIELD_ORDER.forEach((id) => { scores[id] = 0; });
-    // كل إجابة تعطي نقطة لكل تخصص قريب منها
-    quiz.answers.forEach((key) => key.split(",").forEach((id) => { scores[id]++; }));
-    const total = QUESTIONS.length;
-    const ranked = FIELD_ORDER.slice().sort((a, b) => scores[b] - scores[a]);
-    const max = scores[ranked[0]];
-    const top = ranked.filter((id) => scores[id] === max).slice(0, 3); // في التعادل نعرض 3 كحد أقصى
-    const others = ranked.filter((id) => !top.includes(id) && scores[id] > 0).slice(0, Math.max(0, 3 - top.length));
-    return { top, others, percent: (id) => Math.round((scores[id] / total) * 100) };
+    const steps = quizSteps();
+    const group = steps[steps.length - 1].group;
+    const start = steps.length - GENERAL_N;
+    const ranked = rank(quiz.answers.slice(start));
+    const top = ranked[0];
+    const ids = QUIZ_DEEP[group][0].options.map((o) => o.id);
+    const others = ranked.slice(1).concat(ids.filter((id) => !ranked.includes(id)));
+    const picked = (id) => steps.filter((st, i) => st.group === group && quiz.answers[i] === id)
+      .map((st) => st.q.options.find((o) => o.id === id).text);
+    const general = steps.filter((st, i) => !st.group && quiz.answers[i] === group)
+      .map((st) => st.q.options.find((o) => o.id === group).text);
+    return { top, others, picked, reasons: picked(top).concat(general).slice(0, 4) };
   }
 
-  // أيقونات تدور حول الشارة: من خيارات الأسئلة الخاصة بالمجال
-  function orbitIcons(id) {
-    const list = [];
-    QUESTIONS.forEach((q) => q.options.forEach((o) => {
-      if (o.fields.includes(id) && !list.includes(o.icon) && o.icon !== FIELDS[id].icon) list.push(o.icon);
-    }));
-    return list.slice(0, 4);
-  }
-
-  function resultCard(id, percent) {
+  function resultCard(id, reasons, nearest) {
     const f = FIELDS[id];
-    const orbit = orbitIcons(id).map((n, k, a) => `<span style="--a:${(360 / a.length) * k}deg">${icon(n)}</span>`).join("");
+    const orbit = (RESULT_ICONS[id] || []).map((n, k, a) => `<span style="--a:${(360 / a.length) * k}deg">${icon(n)}</span>`).join("");
     return `
       <article class="glass result-card" style="${fieldStyle(f)}" data-reveal>
         <div class="badge-stage" aria-hidden="true">
@@ -459,8 +514,12 @@
           <div class="badge-core${iconClass(f)}">${fieldIcon(f)}</div>
         </div>
         <h3 class="result-name">${f.name}</h3>
-        <p class="result-percent"><span data-count="${percent}">0</span>%<small>نسبة التوافق</small></p>
         <p class="result-desc">${f.description}</p>
+        <div class="result-why">
+          <h4>${icon("check-check")} طلعلك لأنك اخترت</h4>
+          <ul>${reasons.map((r) => `<li>${r}</li>`).join("")}</ul>
+        </div>
+        ${nearest ? `<p class="result-note">${icon("info")}<span>هاد التخصص مش متوفر حاليًا بمدارس لواء سحاب. الأقرب إله ومتوفر: <strong>${FIELDS[nearest].name}</strong></span></p>` : ""}
         <ul class="chips" aria-label="أمثلة على مهن">${f.jobs.map((j) => `<li>${icon("badge-check")}${j}</li>`).join("")}</ul>
       </article>`;
   }
@@ -468,11 +527,11 @@
   let resultTriggers = [];
 
   function renderResult() {
-    const { top, others, percent } = computeResult();
-    const lead = FIELDS[top[0]];
-    const isTie = top.length > 1;
-    const names = top.map((id) => FIELDS[id].name).join(" و");
-    const shareLink = "https://wa.me/?text=" + encodeURIComponent(`طلع مساري المهني: ${names}! جرّب أنت كمان: ${siteUrl()}`);
+    const { top, others, picked, reasons } = computeResult();
+    const lead = FIELDS[top];
+    const here = schoolsCount(top) > 0;
+    const nearest = here ? "" : others.find((id) => schoolsCount(id)) || "";
+    const shareLink = "https://wa.me/?text=" + encodeURIComponent(`طلع مساري المهني: ${lead.name}! جرّب أنت كمان: ${siteUrl()}`);
     const section = $("#result");
 
     // مشهد المجال الأول في خلفية النتيجة
@@ -482,28 +541,25 @@
     $("#result-content").innerHTML = `
       <div class="result-head">
         <p class="section-kicker" data-reveal>${icon("sparkles")} نتيجتك جاهزة</p>
-        <h2 class="section-title" id="result-title" tabindex="-1" data-split>${isTie ? "عندك أكثر من مسار بيناسبك!" : "مسارك الأنسب هو"}</h2>
+        <h2 class="section-title" id="result-title" tabindex="-1" data-split>مسارك الأنسب هو</h2>
       </div>
-      ${isTie
-        ? `<p class="glass tie-note" data-reveal>نقاطك متساوية بين أكثر من مجال، يعني اهتماماتك متنوعة 👏</p>
-           <div class="tie-grid">${top.map((id) => resultCard(id, percent(id))).join("")}</div>`
-        : resultCard(top[0], percent(top[0]))}
-      ${others.length ? `
-        <section class="glass others" aria-labelledby="others-title" data-reveal>
-          <h3 id="others-title">مجالات قريبة منك كمان</h3>
-          ${others.map((id) => {
-            const f = FIELDS[id];
-            return `<div class="other" style="${fieldStyle(f)}">
-                <span class="other-icon${iconClass(f)}">${fieldIcon(f)}</span>
-                <div class="other-body">
-                  <div class="other-top"><span>${f.name}</span><span>${percent(id)}%</span></div>
-                  <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--w:${percent(id)}%"></div></div>
-                </div></div>`;
-          }).join("")}
-        </section>` : ""}
+      ${resultCard(top, reasons, nearest)}
+      <section class="glass others" aria-labelledby="others-title" data-reveal>
+        <h3 id="others-title">تخصصات قريبة من ميولك</h3>
+        ${others.map((id) => {
+          const f = FIELDS[id], n = schoolsCount(id), why = picked(id)[0];
+          return `<button type="button" class="other" data-near="${id}" style="${fieldStyle(f)}">
+              <span class="other-icon${iconClass(f)}">${fieldIcon(f)}</span>
+              <span class="other-body">
+                <strong>${f.name}</strong>
+                <small>${why ? `اخترت «${why}»` : `${f.jobs[0]}، ${f.jobs[1]}`}</small>
+                <small>${n ? `${schoolsText(n)} بسحاب` : "مش متوفر حاليًا بسحاب"}</small>
+              </span>${icon("chevron-left")}</button>`;
+        }).join("")}
+      </section>
       <div class="result-actions" data-reveal>
-        <a class="btn btn-primary" href="#field-${top[0]}" id="learn-more">${icon("book-open")} اعرف أكثر عن هذا التخصص</a>
-        <a class="btn btn-outline" href="#schools" id="where-btn">${icon("map-pin")} وين بدرسه بسحاب؟</a>
+        <a class="btn btn-primary" href="#field-${top}" id="learn-more">${icon("book-open")} اعرف أكثر عن هذا التخصص</a>
+        <a class="btn btn-outline" href="#schools" id="where-btn">${icon("map-pin")} ${here ? "وين بدرسه بسحاب؟" : `وين بدرس ${FIELDS[nearest].name} بسحاب؟`}</a>
         <button class="btn btn-primary" type="button" id="card-btn">${icon("image-down")} احفظ بطاقة نتيجتي</button>
         <a class="btn btn-whatsapp" href="${shareLink}" target="_blank" rel="noopener">${icon("share-2")} شارك نتيجتك</a>
         <button class="btn btn-outline" type="button" id="retake-btn">${icon("rotate-ccw")} أعد الاختبار</button>
@@ -521,27 +577,29 @@
     if (hasGSAP) ScrollTrigger.refresh();
 
     $("#retake-btn").addEventListener("click", retakeQuiz);
-    $("#card-btn").addEventListener("click", () => openResultCard(top[0], percent(top[0]), isTie));
+    $("#card-btn").addEventListener("click", () => openResultCard(top));
     $("#where-btn").addEventListener("click", (e) => {
       e.preventDefault();
-      finder.select(SAHAB_FIELDS.includes(top[0]) ? top[0] : "", true);
+      finder.select(here ? top : nearest, true);
       scrollToTarget("#schools");
     });
     $("#learn-more").addEventListener("click", (e) => {
       e.preventDefault();
-      scrollToTarget("#field-" + top[0], () => openDetails(top[0], true));
+      if (here) scrollToTarget("#field-" + top, () => openDetails(top));
+      else openDetails(top); // ما إله كرت بالشبكة
     });
+    $$("#result [data-near]").forEach((b) => b.addEventListener("click", () => openDetails(b.dataset.near)));
   }
 
   /* ---------- بطاقة النتيجة: صورة تُصنع في المتصفح وتُحفظ أو تُشارك ---------- */
   let cardUrl = null;
-  async function openResultCard(id, percent, tie) {
+  async function openResultCard(id) {
     const btn = $("#card-btn");
     const label = btn.innerHTML;
     btn.disabled = true;
     btn.textContent = "لحظة، عم نجهّز بطاقتك…";
     try {
-      const cv = await ResultCard.make(id, { percent, tie });
+      const cv = await ResultCard.make(id);
       const blob = await ResultCard.toBlob(cv);
       if (cardUrl) URL.revokeObjectURL(cardUrl);
       cardUrl = URL.createObjectURL(blob);
@@ -589,10 +647,9 @@
     scrollToTarget("#result", () => {
       $("#result").classList.add("is-shown");
       currentKey = "result";
-      $$("#result [data-count]").forEach(countUp);
       companion.say(MASCOT.messages.result, 6000);
       companion.celebrate();
-      launchConfetti(computeResult().top.map((id) => FIELDS[id].color));
+      launchConfetti([FIELDS[computeResult().top].color]);
       $("#result-title").focus({ preventScroll: true });
     });
   }
@@ -606,18 +663,6 @@
       resultTriggers = [];
       if (hasGSAP) ScrollTrigger.refresh();
     });
-  }
-
-  function countUp(el) {
-    const target = Number(el.dataset.count);
-    if (reducedMotion) { el.textContent = target; return; }
-    const start = performance.now();
-    const step = (now) => {
-      const t = Math.min((now - start) / 1400, 1);
-      el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
   }
 
   function launchConfetti(colors) {
@@ -1231,6 +1276,7 @@
       const btn = e.target.closest(".option");
       if (btn) chooseOption(btn);
     });
+    $("#quiz-skip").addEventListener("click", skipGroup);
     $("#quiz-back").addEventListener("click", () => { if (quiz.index > 0) goToQuestion(quiz.index - 1, -1); });
 
     setupScrollStory();

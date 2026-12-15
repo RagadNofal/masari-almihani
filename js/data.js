@@ -82,6 +82,8 @@ const MASCOT = {
   messages: {
     home: "أهلًا! أنا مُرشدة، خلّيني أساعدك تكتشف مسارك. اضغط على الزر!",
     question: "اختار الصورة اللي بتشبهك أكثر",
+    deeper: "عرفت ميولك! هلأ أسئلة أدق شوي",
+    switched: "ولا يهمك، خلينا نجرّب إشي ثاني",
     lastQuestion: "ضايل سؤال واحد!",
     result: "مبروك! هاد مسارك 🎉",
     btec: "تعال نتعرف على تخصصات BTEC، انزل لتحت 👇",
@@ -587,79 +589,239 @@ const FIELD_COVERS = {
 };
 
 /* ---------- أسئلة الاختبار ----------
-   لكل سؤال 6 خيارات، وكل خيار يعطي نقطة لكل التخصصات القريبة منه (fields).
-   كل تخصص موجود في خيار واحد بكل سؤال، فأعلى نتيجة ممكنة لأي تخصص = 6 من 6.
-   - text: نص الخيار | icon: اسم أيقونة Lucide | image: (اختياري) صورة بدل الأيقونة
+   الاختبار متفرّع: كل طالب بيشوف 6 أسئلة.
+   1) QUIZ_GENERAL: 3 أسئلة عامة للكل، وكل خيار فيها لمجموعة تخصصات (QUIZ_GROUPS).
+   2) QUIZ_DEEP: 3 أسئلة أدق من المجموعة الأقرب للطالب، وكل خيار فيها لتخصص واحد.
+   بأول سؤال أدق في زر «ولا وحدة بتشبهني» بينقل الطالب لثاني أقرب مجموعة (بيصيروا 7 أسئلة).
+   السؤال الثالث بكل مرحلة وزنه أعلى (QUIZ_WEIGHTS)، فما بيصير تعادل.
+   - text: النص | image: الرسمة من assets | color: التخصص اللي بياخذ الخيار لونه
+   - next: المجموعة البديلة إذا كل أجوبة الطالب كانت من نفس المجموعة
+   عند التعديل: كل مجموعة لازم يكون فيها تخصص واحد على الأقل متوفر بسحاب، وكل سؤال أدق فيه خيار لكل تخصص بالمجموعة.
    ترتيب الخيارات يُخلط تلقائيًا عند العرض.
 */
-const QUESTIONS = [
+const QUIZ_WEIGHTS = [1, 1, 1.5];
+
+const QUIZ_GROUPS = {
+  TECH: { name: "تقنية", color: "IT", next: "CREATE" },
+  BUILD: { name: "بناء وتصنيع", color: "ENG", next: "ACTIVE" },
+  CARE: { name: "رعاية", color: "CARE", next: "PEOPLE" },
+  CREATE: { name: "إبداع", color: "ART", next: "TECH" },
+  PEOPLE: { name: "ناس وأعمال", color: "BUS", next: "CARE" },
+  ACTIVE: { name: "حركة وطبيعة", color: "SPO", next: "BUILD" }
+};
+
+const QUIZ_GENERAL = [
   {
-    text: "وقت فراغك بتحب:",
+    text: "يوم مفتوح بالمدرسة، وين بتروح أول إشي؟",
     options: [
-      { fields: ["IT", "ESP"], text: "تلعب ألعاب إلكترونية أو تجرّب برامج", icon: "gamepad-2", image: "" },
-      { fields: ["MEDIA", "ART"], text: "ترسم أو تصوّر وتعمل محتوى", icon: "brush", image: "" },
-      { fields: ["CARE", "BEA", "HSC"], text: "تعتني بغيرك: الأطفال، أو الكبار، أو شكل صحابك", icon: "heart-handshake", image: "" },
-      { fields: ["ENG", "CON"], text: "تفك وتركّب وتبني الأشياء", icon: "wrench", image: "" },
-      { fields: ["AGR", "SPO"], text: "تطلع برّا: تتمرّن، أو تزرع وتهتم بالنباتات", icon: "sprout", image: "" },
-      { fields: ["BUS", "HOS", "TOU"], text: "تنظّم رحلات ونشاطات وتستقبل الناس", icon: "map", image: "" }
+      { id: "TECH", text: "مختبر الحاسوب", image: "fields/it/desktop.webp" },
+      { id: "BUILD", text: "ورشة العدد والأدوات", image: "fields/engineering/gears.webp" },
+      { id: "CARE", text: "زاوية الإسعاف ومساعدة الصغار", image: "fields/care/icon-firstaid.webp" },
+      { id: "CREATE", text: "ركن الرسم والتصميم", image: "fields/art/palette.webp" },
+      { id: "PEOPLE", text: "بازار البيع واستقبال الزوار", image: "fields/business/handshake.webp" },
+      { id: "ACTIVE", text: "الملعب والساحة", image: "fields/sport/hoop.webp" }
     ]
   },
   {
-    text: "بالمشروع الجماعي بتكون:",
+    text: "صارت مشاكل بنشاط المدرسة، أي وحدة بتحلّها؟",
     options: [
-      { fields: ["IT"], text: "اللي بيحل المشاكل التقنية", icon: "puzzle", image: "" },
-      { fields: ["MEDIA", "ESP"], text: "اللي بيصوّر وينشر ويحمّس الجمهور", icon: "film", image: "" },
-      { fields: ["ART", "BEA"], text: "اللي بيهتم بالشكل والألوان والتفاصيل", icon: "pen-tool", image: "" },
-      { fields: ["CARE", "HOS", "HSC"], text: "اللي بيهتم بالفريق وبيسأل عن راحتهم", icon: "coffee", image: "" },
-      { fields: ["ENG", "CON", "AGR"], text: "اللي بيشتغل بإيده ويبني النموذج", icon: "hammer", image: "" },
-      { fields: ["BUS", "TOU", "SPO"], text: "اللي بيقود الفريق ويوزع المهام", icon: "clipboard-list", image: "" }
+      { id: "TECH", text: "شاشة العرض ما اشتغلت", image: "fields/media/tablet.webp" },
+      { id: "BUILD", text: "المنصة انكسرت", image: "fields/engineering/icon-gear.webp" },
+      { id: "CARE", text: "طفل خايف وبيبكي", image: "fields/care/teddy-book.webp" },
+      { id: "CREATE", text: "المكان شكله ممل", image: "fields/art/frames/paint.webp" },
+      { id: "PEOPLE", text: "الضيوف وصلوا وما حدا استقبلهم", image: "fields/business/frames/present-c.webp" },
+      { id: "ACTIVE", text: "المسابقات برّا بدها حدا يقودها", image: "fields/sport/stopwatch.webp" }
     ]
   },
   {
-    text: "أكثر مجال بتحبه:",
+    text: "بدك تتدرّب أسبوع بشغل حقيقي، وين بتختار؟",
     options: [
-      { fields: ["IT", "ESP"], text: "الحاسوب والتكنولوجيا", icon: "laptop", image: "" },
-      { fields: ["MEDIA", "ART", "BEA"], text: "الفن والجمال والإعلام", icon: "palette", image: "" },
-      { fields: ["CARE"], text: "الأطفال والتربية", icon: "smile", image: "" },
-      { fields: ["ENG", "CON"], text: "الرياضيات والفيزياء", icon: "calculator", image: "" },
-      { fields: ["AGR", "HSC", "SPO"], text: "العلوم والأحياء وجسم الإنسان", icon: "leaf", image: "" },
-      { fields: ["BUS", "HOS", "TOU"], text: "الاقتصاد والسياحة والخدمات", icon: "coins", image: "" }
-    ]
-  },
-  {
-    text: "بيئة الشغل اللي بتحلم فيها:",
-    options: [
-      { fields: ["IT", "BUS"], text: "مكتب وشركة", icon: "building-2", image: "" },
-      { fields: ["MEDIA", "ESP", "SPO"], text: "استوديو، أو قاعة بطولات، أو نادي رياضي", icon: "clapperboard", image: "" },
-      { fields: ["ART", "BEA"], text: "مرسم أو صالون تجميل", icon: "scissors", image: "" },
-      { fields: ["CARE", "HSC"], text: "حضانة أو مركز رعاية", icon: "school", image: "" },
-      { fields: ["ENG", "CON"], text: "ورشة أو موقع بناء", icon: "hard-hat", image: "" },
-      { fields: ["AGR", "HOS", "TOU"], text: "الطبيعة أو فندق أو موقع سياحي", icon: "mountain", image: "" }
-    ]
-  },
-  {
-    text: "شو بيفرحك أكثر؟",
-    options: [
-      { fields: ["IT", "ESP"], text: "برنامج اشتغل أو لعبة فزت فيها", icon: "code", image: "" },
-      { fields: ["MEDIA", "ART", "BEA"], text: "فيديو أو تصميم أو لوك عجب الناس", icon: "sparkles", image: "" },
-      { fields: ["CARE", "HOS", "HSC"], text: "شخص ساعدته وريّحته", icon: "hand-heart", image: "" },
-      { fields: ["ENG"], text: "جهاز أو محرّك صلّحته", icon: "settings", image: "" },
-      { fields: ["CON", "AGR"], text: "إشي بنيته أو زرعته وكبر قدامك", icon: "trees", image: "" },
-      { fields: ["BUS", "TOU", "SPO"], text: "مشروع ربح، أو رحلة نظّمتها، أو مباراة فزت فيها", icon: "trending-up", image: "" }
-    ]
-  },
-  {
-    text: "لو بدك تفتح مشروعك الخاص بيكون:",
-    options: [
-      { fields: ["IT", "BUS"], text: "موقع أو متجر إلكتروني", icon: "smartphone", image: "" },
-      { fields: ["MEDIA", "ESP", "SPO"], text: "شركة محتوى، أو فريق ألعاب، أو نادي رياضي", icon: "camera", image: "" },
-      { fields: ["ART", "BEA"], text: "استوديو تصميم أو صالون تجميل", icon: "frame", image: "" },
-      { fields: ["CARE", "HSC"], text: "حضانة أو مركز رعاية", icon: "blocks", image: "" },
-      { fields: ["ENG", "CON"], text: "ورشة صيانة أو شركة مقاولات", icon: "factory", image: "" },
-      { fields: ["AGR", "HOS", "TOU"], text: "مزرعة أو فندق أو مكتب سياحي", icon: "luggage", image: "" }
+      { id: "TECH", text: "شركة برامج وألعاب", image: "fields/it/phone.webp" },
+      { id: "BUILD", text: "ورشة أو موقع بناء", image: "fields/construction/helmet.webp" },
+      { id: "CARE", text: "مركز رعاية", image: "fields/health/care.webp" },
+      { id: "CREATE", text: "استوديو تصميم", image: "fields/art/easel.webp" },
+      { id: "PEOPLE", text: "شركة أو فندق", image: "fields/business/icon-briefcase.webp" },
+      { id: "ACTIVE", text: "نادي رياضي أو مزرعة أو رحلات", image: "fields/sport/gear.webp" }
     ]
   }
 ];
+
+const QUIZ_DEEP = {
+  TECH: [
+    {
+      text: "فريقك بيعمل لعبة، أي جزء بتستلم؟",
+      options: [
+        { id: "IT", text: "تكتب الكود اللي بيشغّلها", image: "fields/it/icon-code.webp" },
+        { id: "ESP", text: "تنظّم بطولة عليها", image: "fields/sport/medal.webp" },
+        { id: "MEDIA", text: "تعمل فيديو الإعلان تبعها", image: "fields/media/camera.webp" }
+      ]
+    },
+    {
+      text: "شو بيشدّك تعرفه أكثر؟",
+      options: [
+        { id: "IT", text: "كيف تحمي الأجهزة من الاختراق", image: "fields/it/server.webp" },
+        { id: "ESP", text: "كيف بتنعمل بطولات الألعاب", image: "quiz/gamepad.svg" },
+        { id: "MEDIA", text: "كيف ينعمل المونتاج والصوت", image: "fields/media/editing.webp" }
+      ]
+    },
+    {
+      text: "أي يوم شغل بيناسبك أكثر؟",
+      options: [
+        { id: "IT", text: "تلاقي الغلط بالبرنامج وتصلّحه", image: "fields/it/chip.webp" },
+        { id: "ESP", text: "تجهّز أجهزة البطولة وبثها المباشر", image: "fields/media/mic.webp" },
+        { id: "MEDIA", text: "تصوّر فيديو وتجهّزه للنشر", image: "fields/media/frames/shoot.webp" }
+      ]
+    }
+  ],
+  BUILD: [
+    {
+      text: "قدّامك مشروع، أي جزء بتمسكه؟",
+      options: [
+        { id: "ENG", text: "تشغّل الماتور وتعرف ليش وقف", image: "fields/engineering/vehicle.webp" },
+        { id: "CON", text: "تقرأ مخطط البيت وتتابع بناه", image: "fields/construction/frames/read.webp" },
+        { id: "AGR", text: "تجهّز مشتل وتتابع نموّه", image: "quiz/sprout.svg" }
+      ]
+    },
+    {
+      text: "شو بيشدّك تعرفه أكثر؟",
+      options: [
+        { id: "ENG", text: "كيف بتشتغل الدوائر الكهربائية", image: "fields/engineering/circuit.webp" },
+        { id: "CON", text: "شو المواد اللي بتخلي البناية قوية", image: "fields/construction/construction.webp" },
+        { id: "AGR", text: "شو بيحتاج الزرع عشان ينتج أكثر", image: "quiz/wheat.svg" }
+      ]
+    },
+    {
+      text: "أي يوم شغل بيناسبك أكثر؟",
+      options: [
+        { id: "ENG", text: "تصلّح سيارة أو جهاز بالورشة", image: "fields/engineering/frames/work.webp" },
+        { id: "CON", text: "تاخذ قياسات بموقع بناء", image: "fields/construction/compass.webp" },
+        { id: "AGR", text: "تشرف على مزرعة", image: "quiz/barn.svg" }
+      ]
+    }
+  ],
+  CARE: [
+    {
+      text: "مين بتحب تساعد أول؟",
+      options: [
+        { id: "CARE", text: "طفل بأول يوم إله بالروضة", image: "fields/care/blocks.webp" },
+        { id: "HSC", text: "كبير سن بده مساعدة بيومه", image: "fields/health/frames/sit.webp" },
+        { id: "SPO", text: "شخص بده يرجّع لياقته", image: "fields/sport/frames/stand.webp" }
+      ]
+    },
+    {
+      text: "شو بيشدّك تعرفه أكثر؟",
+      options: [
+        { id: "CARE", text: "كيف الطفل بيتعلّم من اللعب", image: "fields/health/toys.webp" },
+        { id: "HSC", text: "كيف نعتني بشخص مريض", image: "fields/care/stethoscope.webp" },
+        { id: "SPO", text: "كيف ينعمل برنامج تمارين وتغذية", image: "fields/sport/gear.webp" }
+      ]
+    },
+    {
+      text: "أي يوم شغل بيناسبك أكثر؟",
+      options: [
+        { id: "CARE", text: "تجهّز نشاطات لصف روضة", image: "fields/care/frames/read.webp" },
+        { id: "HSC", text: "تتابع احتياجات الناس بمركز رعاية", image: "fields/health/wheelchair.webp" },
+        { id: "SPO", text: "تدرّب ناس بنادي رياضي", image: "fields/sport/stopwatch.webp" }
+      ]
+    }
+  ],
+  CREATE: [
+    {
+      text: "عندكم حفلة، شو بتستلم؟",
+      options: [
+        { id: "ART", text: "تصمّم بطاقة الدعوة", image: "fields/art/sketchbook.webp" },
+        { id: "MEDIA", text: "تصوّرها وتعمل منها فيديو", image: "fields/media/camera.webp" },
+        { id: "BEA", text: "تعمل التسريحات والمكياج", image: "fields/beauty/makeup.webp" }
+      ]
+    },
+    {
+      text: "شو بيشدّك تعرفه أكثر؟",
+      options: [
+        { id: "ART", text: "كيف ينعمل شعار أو قطعة ملابس", image: "fields/art/shapes.webp" },
+        { id: "MEDIA", text: "كيف تحكي قصة بفيديو وصوت", image: "fields/media/editing.webp" },
+        { id: "BEA", text: "كيف تعتني بالشعر والبشرة صح", image: "fields/beauty/haircare.webp" }
+      ]
+    },
+    {
+      text: "أي يوم شغل بيناسبك أكثر؟",
+      options: [
+        { id: "ART", text: "تصمّم إعلان أو واجهة موقع", image: "fields/media/tablet.webp" },
+        { id: "MEDIA", text: "تسجّل حلقة بودكاست وتمنتجها", image: "fields/media/mic.webp" },
+        { id: "BEA", text: "تغيّر ستايل زبون بالصالون", image: "fields/beauty/frames/brush.webp" }
+      ]
+    }
+  ],
+  PEOPLE: [
+    {
+      text: "بدكم تفتحوا فندق صغير، أي جزء بتستلم؟",
+      options: [
+        { id: "BUS", text: "خطة المشروع والتسويق", image: "fields/business/chart.webp" },
+        { id: "HOS", text: "استقبال الضيوف وخدمتهم", image: "quiz/bell.svg" },
+        { id: "TOU", text: "رحلات الضيوف وجولاتهم", image: "quiz/suitcase.svg" }
+      ]
+    },
+    {
+      text: "شو بيشدّك تعرفه أكثر؟",
+      options: [
+        { id: "BUS", text: "كيف الفكرة بتصير مشروع بيربح", image: "fields/business/coins.webp" },
+        { id: "HOS", text: "كيف ينْدار مطعم أو فندق", image: "quiz/cloche.svg" },
+        { id: "TOU", text: "كيف تعرّف سائح على الأردن", image: "quiz/map.svg" }
+      ]
+    },
+    {
+      text: "أي يوم شغل بيناسبك أكثر؟",
+      options: [
+        { id: "BUS", text: "تسوّق لمنتج وتتابع مبيعاته", image: "fields/business/calculator.webp" },
+        { id: "HOS", text: "تتأكد إن كل ضيف مرتاح", image: "fields/health/armchair.webp" },
+        { id: "TOU", text: "ترتّب رحلة لمجموعة سياح", image: "hero/road.webp" }
+      ]
+    }
+  ],
+  ACTIVE: [
+    {
+      text: "طالعين رحلة مدرسية، شو بتستلم؟",
+      options: [
+        { id: "SPO", text: "الألعاب والتحديات الرياضية", image: "fields/sport/medal.webp" },
+        { id: "TOU", text: "الأماكن اللي بنزورها", image: "quiz/map.svg" },
+        { id: "AGR", text: "نشاط زراعة الأشجار", image: "quiz/tree.svg" }
+      ]
+    },
+    {
+      text: "شو بيشدّك تعرفه أكثر؟",
+      options: [
+        { id: "SPO", text: "كيف الجسم بيصير أقوى", image: "fields/sport/frames/aim.webp" },
+        { id: "TOU", text: "قصص الأماكن السياحية", image: "hero/mountains-near.webp" },
+        { id: "AGR", text: "كيف تزرع وتربّي حيوانات", image: "quiz/sprout.svg" }
+      ]
+    },
+    {
+      text: "أي يوم شغل بيناسبك أكثر؟",
+      options: [
+        { id: "SPO", text: "تدرّب فريق رياضي", image: "fields/sport/frames/ready.webp" },
+        { id: "TOU", text: "تكون مرشد لمجموعة سياح", image: "quiz/suitcase.svg" },
+        { id: "AGR", text: "تشتغل بين الزرع والحيوانات", image: "quiz/barn.svg" }
+      ]
+    }
+  ]
+};
+
+/* أيقونات Lucide اللي بتدور حول شارة النتيجة */
+const RESULT_ICONS = {
+  IT: ["gamepad-2", "puzzle", "laptop", "settings"],
+  BUS: ["map", "clipboard-list", "coins", "trending-up"],
+  CARE: ["heart-handshake", "blocks", "smile", "school"],
+  ENG: ["wrench", "puzzle", "calculator", "hard-hat"],
+  MEDIA: ["brush", "film", "palette", "sparkles"],
+  ART: ["pen-tool", "frame", "clapperboard", "sparkles"],
+  HSC: ["heart-handshake", "coffee", "leaf", "school"],
+  SPO: ["trophy", "clipboard-list", "leaf", "mountain"],
+  BEA: ["brush", "pen-tool", "palette", "sparkles"],
+  CON: ["wrench", "hammer", "calculator", "building-2"],
+  AGR: ["hammer", "leaf", "mountain", "trees"],
+  HOS: ["map", "coffee", "luggage", "smile"],
+  TOU: ["map", "camera", "coins", "mountain"],
+  ESP: ["laptop", "film", "camera", "monitor"]
+};
 
 
 

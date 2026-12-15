@@ -151,11 +151,8 @@ const ResultCard = (function () {
     const main = await iconImage(f.icon, "#ffffff", 180);
     if (main) ctx.drawImage(main, cx - 90, cy - 90, 180, 180);
     // أيقونات صغيرة تدور حول الشارة
-    const names = [];
-    QUESTIONS.forEach((q) => q.options.forEach((o) => {
-      if (o.fields.includes(f.id) && o.icon && o.icon !== f.icon && !names.includes(o.icon)) names.push(o.icon);
-    }));
-    const small = await Promise.all(names.slice(0, 4).map((n) => iconImage(n, f.ink || f.color, 64)));
+    const names = RESULT_ICONS[f.id] || [];
+    const small = await Promise.all(names.map((n) => iconImage(n, f.ink || f.color, 64)));
     small.forEach((im, k, arr) => {
       if (!im) return;
       const a = -Math.PI / 2 + (Math.PI * 2 / arr.length) * k + Math.PI / 4;
@@ -241,7 +238,7 @@ const ResultCard = (function () {
 
     ctx.fillStyle = "#645C82";
     ctx.font = `600 32px ${FONT}`;
-    ctx.fillText(o.tie ? "عندي أكثر من مسار بيناسبني، أولها" : "طلع مساري المهني الأنسب", W / 2, py + 62);
+    ctx.fillText("طلع مساري المهني الأنسب", W / 2, py + 62);
 
     ctx.fillStyle = f.ink || f.color;
     let size = 76;
@@ -249,23 +246,11 @@ const ResultCard = (function () {
     while (ctx.measureText(f.name).width > pw - 80 && size > 44) { size -= 4; ctx.font = `700 ${size}px ${DISPLAY}`; }
     ctx.fillText(f.name, W / 2, py + 150);
 
-    // نسبة التوافق
-    if (o.percent != null) {
-      const label = `نسبة التوافق ${o.percent}%`;
-      ctx.font = `700 30px ${FONT}`;
-      const tw = ctx.measureText(label).width + 56;
-      roundRect(ctx, (W - tw) / 2, py + 180, tw, 54, 16);
-      ctx.fillStyle = f.color;
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.fillText(label, W / 2, py + 218);
-    }
-
     // وصف قصير
     ctx.fillStyle = "#2A2346";
     ctx.font = `500 30px ${FONT}`;
     const lines = wrap(ctx, f.description, pw - 110, 2);
-    lines.forEach((l, k) => ctx.fillText(l, W / 2, py + 290 + k * 46));
+    lines.forEach((l, k) => ctx.fillText(l, W / 2, py + 240 + k * 46));
 
     // مدارس سحاب
     const n = typeof SCHOOLS !== "undefined" ? SCHOOLS.filter((s) => s.fields.some((x) => x.id === id)).length : 0;

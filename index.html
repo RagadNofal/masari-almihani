@@ -22,7 +22,7 @@
 
   <!-- صورة الشخصية الأولى تُحمَّل مبكرًا لأنها في أول شاشة -->
   <link rel="preload" as="image" href="assets/mascot/murshida.webp">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <a class="skip-link" href="#quiz">تخطَّ إلى الاختبار</a>
@@ -106,13 +106,16 @@
             <button class="btn-icon" id="quiz-back" type="button" aria-label="السؤال السابق" disabled>
               <i data-lucide="arrow-right" aria-hidden="true"></i>
             </button>
-            <p class="progress-label" id="progress-label" aria-live="polite">السؤال 1 من 6</p>
+            <div class="quiz-head-text">
+              <p class="progress-label" id="progress-label" aria-live="polite">السؤال 1 من 6</p>
+              <!-- رسائل مُرشدة أثناء الأسئلة تظهر هنا حتى لا تغطي البطاقات -->
+              <p class="quiz-hint" id="quiz-hint" role="status" aria-live="polite"></p>
+            </div>
           </div>
-          <!-- رسائل مُرشدة أثناء الأسئلة تظهر هنا حتى لا تغطي البطاقات -->
-          <p class="quiz-hint" id="quiz-hint" role="status" aria-live="polite"></p>
           <div class="question" id="question">
             <h3 class="question-title" id="question-title" tabindex="-1"></h3>
             <div class="options" id="options" role="group" aria-labelledby="question-title"></div>
+            <button class="quiz-skip" id="quiz-skip" type="button" hidden>ولا وحدة بتشبهني</button>
           </div>
         </div>
       </div>
@@ -209,12 +212,12 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
   <!-- ملفات الموقع -->
-  <script src="js/data.js?v=8" defer></script>
-  <script src="js/schools.js?v=8" defer></script>
-  <script src="js/knowledge.js?v=8" defer></script>
-  <script src="js/scenes.js?v=8" defer></script>
-  <script src="js/chatbot.js?v=8" defer></script>
-  <script src="js/card.js?v=8" defer></script>
-  <script src="js/app.js?v=8" defer></script>
+  <script src="js/data.js?v=9" defer></script>
+  <script src="js/schools.js?v=9" defer></script>
+  <script src="js/knowledge.js?v=9" defer></script>
+  <script src="js/scenes.js?v=9" defer></script>
+  <script src="js/chatbot.js?v=9" defer></script>
+  <script src="js/card.js?v=9" defer></script>
+  <script src="js/app.js?v=9" defer></script>
 </body>
 </html>
