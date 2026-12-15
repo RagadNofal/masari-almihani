@@ -55,42 +55,181 @@
      يبدّل صورة <img> بين إطارات الحركة حسب المدة المحددة لكل إطار
      ========================================================= */
 
-  // تحميل كل الإطارات مسبقًا حتى يكون التبديل فوريًا بدون وميض
-  MASCOT.frames.forEach((name) => { new Image().src = MASCOT.framesPath + name + ".webp"; });
+  // هيكل مُرشدة: قطع شفافة فوق بعضها، وكل مفصل (كتف، كوع، رسغ، رقبة) يدور لحاله بحركة ناعمة من GSAP
+  function Rig(root) {
+    const still = { play() {}, walk() {}, nod() {}, sleep() {} };
+    if (!hasGSAP || reducedMotion) return still; // تبقى الصورة الثابتة الموجودة في الصفحة
 
-  function Sprite(img) {
-    let timer = null;
+    const { path, layers, joints } = MASCOT.rig;
+    const group = (parent, joint) => {
+      const g = document.createElement("span");
+      g.className = "rig-g";
+      if (joint) g.style.transformOrigin = `${joints[joint][0]}% ${joints[joint][1]}%`;
+      parent.append(g);
+      return g;
+    };
+    const images = [];
+    const layer = (parent, name) => {
+      const img = new Image();
+      const [x, y, w, h] = layers[name];
+      img.alt = ""; img.draggable = false; img.className = "rig-i";
+      img.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+      img.src = path + name + ".webp";
+      images.push(img);
+      parent.append(img);
+      return img;
+    };
 
-    function show(frame) {
-      const src = MASCOT.framesPath + frame[0] + ".webp";
-      if (img.getAttribute("src") !== src) img.src = src;
-      img.style.setProperty("--flip", frame[2] === "flip" ? -1 : 1); // عكس الصورة أفقيًا عند الحاجة
-    }
+    const stage = document.createElement("span");
+    stage.className = "rig-stage";
+    const walkG = group(stage, "feet"), jumpG = group(walkG, "feet"), breathG = group(jumpG, "feet");
 
+    // كل إيد: الكتف > الكوع > الرسغ، ومعها أكثر من شكل للكف
+    const makeArm = (side, hands) => {
+      const sway = group(breathG, "s" + side), shoulder = group(sway, "s" + side);
+      layer(shoulder, "upper-" + side);
+      const elbow = group(shoulder, "e" + side), wrist = group(elbow, "w" + side);
+      layer(elbow, "fore-" + side);
+      const arm = { side, dir: side === "l" ? 1 : -1, sway, shoulder, elbow, wrist, hands: {} };
+      hands.forEach((h) => { arm.hands[h] = layer(wrist, `${h}-${side}`); });
+      gsap.set(Object.values(arm.hands), { autoAlpha: 0 });
+      gsap.set(arm.hands.hand, { autoAlpha: 1 });
+      return arm;
+    };
+    const L = makeArm("l", ["hand", "wave"]), R = makeArm("r", ["hand", "wave", "show"]);
+    const headG = group(breathG, "neck"), nodG = group(headG, "neck");
+    layer(nodG, "head");
+    const lids = layer(nodG, "lids");
+    gsap.set(lids, { autoAlpha: 0, transformOrigin: "50% 0%" });
+    layer(breathG, "body");
+
+    // ---------- حركات دائمة خفيفة: تنفّس وتمايل ورمش ----------
+    const life = gsap.timeline({ paused: true });
+    life.add(gsap.to(breathG, { scaleY: 1.009, duration: 1.9, ease: "sine.inOut", yoyo: true, repeat: -1 }), 0);
+    life.add(gsap.fromTo(L.sway, { rotation: -.4 }, { rotation: 1.6, duration: 2.3, ease: "sine.inOut", yoyo: true, repeat: -1 }), 0);
+    life.add(gsap.fromTo(R.sway, { rotation: .4 }, { rotation: -1.6, duration: 2.6, ease: "sine.inOut", yoyo: true, repeat: -1 }), 0);
+    const blink = () => {
+      gsap.timeline()
+        .set(lids, { autoAlpha: 1, scaleY: .35 })
+        .to(lids, { scaleY: 1, duration: .07, ease: "power1.in" })
+        .to(lids, { scaleY: .35, duration: .11, ease: "power1.out" }, "+=.05")
+        .set(lids, { autoAlpha: 0 });
+      gsap.delayedCall(gsap.utils.random(2.2, 5.2), blink);
+    };
+
+    // ---------- لبنات الحركة ----------
+    // يودّي الإيد لوضعية: زاوية الكتف والكوع والرسغ، وشكل الكف (يتبدّل بنص الحركة وهي سريعة)
+    const armTo = (tl, arm, [s, e, w = 0], hand, dur, at, ease = "power2.inOut") => {
+      const k = arm.dir;
+      tl.to(arm.shoulder, { rotation: s * k, duration: dur, ease }, at)
+        .to(arm.elbow, { rotation: e * k, duration: dur, ease }, at + dur * .06)
+        .to(arm.wrist, { rotation: w * k, duration: dur * 1.1, ease: "power2.out" }, at + dur * .1);
+      const swap = at + dur * .42;
+      Object.entries(arm.hands).forEach(([name, img]) => tl.to(img, { autoAlpha: name === hand ? 1 : 0, duration: .1, ease: "none" }, swap));
+    };
+    const DOWN = [0, 0, 0], WAVE = [38, 112, 0], SHOW = [16, 98, 0], UP = [98, 62, 0];
+    const head = (tl, rotation, dur, at) => tl.to(headG, { rotation, duration: dur, ease: "power2.inOut" }, at);
+    const rest = (tl, at, dur = .65) => { armTo(tl, L, DOWN, "hand", dur, at); armTo(tl, R, DOWN, "hand", dur, at); head(tl, 0, dur, at); };
+
+    const wave = (tl, at, swings) => {
+      armTo(tl, L, WAVE, "wave", .7, at, "back.out(1.15)");
+      head(tl, -3, .6, at + .05);
+      const t = at + .62;
+      tl.to(L.elbow, { rotation: 96, duration: .26, ease: "sine.inOut", yoyo: true, repeat: swings * 2 - 1 }, t)
+        .to(L.wrist, { rotation: -9, duration: .26, ease: "sine.inOut", yoyo: true, repeat: swings * 2 - 1 }, t + .06);
+      return t + .52 * swings;
+    };
+    const show = (tl, at, hold) => {
+      armTo(tl, R, SHOW, "show", .75, at, "back.out(1.1)");
+      head(tl, 3, .65, at + .05);
+      tl.to(R.elbow, { rotation: -105, duration: .7, ease: "sine.inOut", yoyo: true, repeat: Math.max(1, Math.round(hold / .7)) }, at + .85);
+      return at + .85 + hold;
+    };
+    // قفزة فرح: تنزل شوي، تنط، وتهبط بنعومة
+    const jump = (tl, at) => {
+      armTo(tl, L, UP, "wave", .34, at + .08, "power2.out");
+      armTo(tl, R, UP, "wave", .34, at + .08, "power2.out");
+      tl.to(jumpG, { scaleY: .95, scaleX: 1.025, duration: .13, ease: "power2.out" }, at)
+        .to(jumpG, { scaleY: 1.02, scaleX: .99, yPercent: -6, duration: .24, ease: "power2.out" }, at + .13)
+        .to(jumpG, { yPercent: 0, scaleY: 1, scaleX: 1, duration: .2, ease: "power2.in" }, at + .37)
+        .to(jumpG, { scaleY: .965, scaleX: 1.018, duration: .09, ease: "power1.out" }, at + .57)
+        .to(jumpG, { scaleY: 1, scaleX: 1, duration: .3, ease: "back.out(2)" }, at + .66);
+      return at + .96;
+    };
+
+    // الحركات الكاملة (الأسماء من MASCOT.placeAnimation). كل دالة ترجع وقت نهاية الدورة
+    const moves = {
+      welcome(tl) { const t = wave(tl, .2, 4); rest(tl, t + .1); return t + 3; },
+      idle(tl) { rest(tl, 0); head(tl, 2.5, 1, 2.6); head(tl, 0, 1, 4.6); const t = wave(tl, 7, 2); rest(tl, t + .1); return t + .8; },
+      point(tl) { rest(tl, 0); const t = show(tl, .5, 2.8); rest(tl, t); return t + 2.6; },
+      guide(tl) { rest(tl, 0); const t = show(tl, .5, 2.8); rest(tl, t); head(tl, -2.5, .9, t + 1.6); head(tl, 0, .9, t + 3.2); return t + 4.6; },
+      react(tl) { return jump(tl, 0) + .12; },
+      cheer(tl) { return jump(tl, 0) + .1; }
+    };
+
+    let current = null, ready = false, queued = null, asleep = false;
     // play("welcome") تشغيل متكرر | play("react", { times: 1, then: fn }) تشغيل محدود ثم دالة
     function play(name, opts = {}) {
-      const seq = MASCOT.animations[name];
-      if (!seq) return;
-      clearTimeout(timer);
-      if (reducedMotion) { show(seq[0]); return; } // بدون حركة لمن يفضّل تقليلها
-      let i = 0, round = 0;
-      const step = () => {
-        show(seq[i]);
-        const wait = seq[i][1];
-        i++;
-        if (i === seq.length) {
-          i = 0; round++;
-          if (opts.times && round >= opts.times) {
-            timer = setTimeout(() => opts.then && opts.then(), wait);
-            return;
-          }
-        }
-        timer = setTimeout(step, wait);
+      if (!moves[name]) return;
+      if (!ready) { queued = [name, opts]; return; }
+      if (current) current.kill();
+      gsap.to(jumpG, { yPercent: 0, scaleX: 1, scaleY: 1, duration: .15 }); // إذا انقطعت قفزة بنصها
+      let round = 0;
+      const run = () => {
+        const tl = gsap.timeline();
+        const end = moves[name](tl);
+        tl.call(() => {
+          round++;
+          if (opts.times && round >= opts.times) { if (opts.then) opts.then(); }
+          else run();
+        }, null, end);
+        tl.paused(asleep);
+        current = tl;
       };
-      step();
+      run();
     }
 
-    return { play };
+    // المشي مع السكرول: خطوات خفيفة، وترجع تثبت بنعومة لما يوقف
+    const steps = gsap.timeline({ paused: true, repeat: -1 })
+      .fromTo(walkG, { yPercent: 0, rotation: -1.1 }, { yPercent: -1.6, rotation: 0, duration: .13, ease: "sine.out", immediateRender: false })
+      .to(walkG, { yPercent: 0, rotation: 1.1, duration: .13, ease: "sine.in" })
+      .to(walkG, { yPercent: -1.6, rotation: 0, duration: .13, ease: "sine.out" })
+      .to(walkG, { yPercent: 0, rotation: -1.1, duration: .13, ease: "sine.in" });
+    let stopTimer = null;
+    function walk() {
+      if (!ready || asleep) return;
+      if (steps.paused()) steps.play();
+      clearTimeout(stopTimer);
+      stopTimer = setTimeout(() => {
+        steps.pause();
+        gsap.to(walkG, { yPercent: 0, rotation: 0, duration: .3, ease: "power2.out", overwrite: false });
+      }, 220);
+    }
+
+    // إيماءة صغيرة بالراس لما تحكي
+    function nod() {
+      if (!ready || asleep) return;
+      gsap.timeline().to(nodG, { yPercent: .7, rotation: 1.2, duration: .16, ease: "power2.out" }).to(nodG, { yPercent: 0, rotation: 0, duration: .45, ease: "back.out(2.2)" });
+    }
+
+    // ما نبدّل الصورة الثابتة إلا لما تجهز كل القطع، عشان ما تبين ناقصة
+    Promise.all(images.map((img) => img.decode())).then(() => {
+      root.append(stage);
+      root.classList.add("is-live");
+      ready = true;
+      life.paused(asleep);
+      gsap.delayedCall(1.6, blink);
+      if (queued) play(...queued);
+    }).catch(() => {});
+
+    // توقف كل الحركة لما تكون مخفية (توفير للبطارية)، وترجع تكمل لما تظهر
+    function sleep(on) {
+      asleep = on;
+      if (ready) life.paused(on);
+      if (current) current.paused(on);
+    }
+
+    return { play, walk, nod, sleep };
   }
 
   /* ---------- شخصيات المشاهد المتحركة (مثل GIF) ----------
@@ -119,18 +258,16 @@
      ========================================================= */
   const companion = {
     el: $("#companion"),
-    img: $("#companion-img"),
+    rigEl: $("#companion-rig"),
     bubble: $("#companion-bubble"),
     btn: $("#companion-btn"),
     sprite: null,
     place: "idle",     // حركة القسم الحالي
     busy: false,       // أثناء حركة خاصة (فرحة أو احتفال) لا نغيّر الحركة
-    walkTimer: null,
     quietTimer: null,
 
     init() {
-      this.img.alt = MASCOT.alt;
-      this.sprite = Sprite(this.img);
+      this.sprite = Rig(this.rigEl);
       this.sprite.play("idle");
     },
 
@@ -168,6 +305,7 @@
         return;
       }
       this.bubble.textContent = text;
+      this.sprite.nod();
       this.el.classList.remove("is-quiet");
       this.bubble.classList.remove("is-pop"); void this.bubble.offsetWidth; this.bubble.classList.add("is-pop");
       clearTimeout(this.quietTimer);
@@ -175,13 +313,8 @@
       if (hideAfter) this.quietTimer = setTimeout(() => this.el.classList.add("is-quiet"), hideAfter);
     },
 
-    // تهتز بخطوات صغيرة أثناء السكرول وكأنها تمشي معك
-    walk() {
-      if (reducedMotion) return;
-      this.el.classList.add("is-walking");
-      clearTimeout(this.walkTimer);
-      this.walkTimer = setTimeout(() => this.el.classList.remove("is-walking"), 260);
-    },
+    // خطوات صغيرة أثناء السكرول وكأنها تمشي معك
+    walk() { this.sprite.walk(); },
 
     // فرحة قصيرة بعد اختيار إجابة، ثم تعود لحركة القسم
     react(withMessage = true) {
@@ -901,7 +1034,9 @@
     if (key !== "home") companion.setBig(false);
     companion.setPlace(key);
     // على الموبايل تنزل مُرشدة وقت الأسئلة عشان ما تغطي الخيارات (CSS: .is-tucked)
-    companion.el.classList.toggle("is-tucked", key === "quiz" || key === "btec");
+    const tucked = key === "quiz" || key === "btec";
+    companion.el.classList.toggle("is-tucked", tucked);
+    companion.sprite.sleep(tucked && window.matchMedia("(max-width: 639px)").matches);
 
     $$(".topnav a").forEach((a) => {
       const target = a.getAttribute("href").slice(1);

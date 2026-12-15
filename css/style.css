@@ -549,15 +549,20 @@ a { color: var(--primary-ink); }
 .companion-btn {
   pointer-events: auto; padding: 0; background: none; border: 0; cursor: pointer;
   height: 128px; display: flex; align-items: flex-end;
-  transform-origin: bottom center; animation: sway 3s ease-in-out infinite; /* تمايل خفيف دائم */
 }
-.companion-btn img {
-  height: 100%; width: auto; object-fit: contain; object-position: bottom;
-  filter: drop-shadow(0 6px 8px rgba(44, 62, 80, .2));
-  transform: scaleX(var(--flip, 1)); /* بعض الإطارات تُعكس أفقيًا */
+/* هيكل مُرشدة: القطع فوق بعضها بنفس المساحة، والحركة من app.js (Rig) */
+.rig { position: relative; z-index: 1; display: block; height: 100%; aspect-ratio: 566 / 900; }
+.rig::before { /* ظل الأرض تحت الحذاء */
+  content: ""; position: absolute; left: 26%; right: 26%; bottom: -1.2%; height: 3.6%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 22, 80, .34), rgba(40, 22, 80, 0));
 }
+.rig-still { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rig.is-live .rig-still { visibility: hidden; }
+.rig-stage, .rig-g { position: absolute; inset: 0; display: block; }
+.rig-g { will-change: transform; }
+.rig-i { position: absolute; max-width: none; pointer-events: none; }
 .companion-bubble {
-  pointer-events: auto; max-width: min(230px, calc(100vw - 32px)); margin: 0 0 -4px 26px; padding: 8px 12px;
+  pointer-events: auto; max-width: min(230px, calc(100vw - 32px)); margin: 0 0 8px 26px; padding: 8px 12px;
   background: #fff; border: 2px solid #E3D3F3; border-radius: 16px 16px 16px 4px; box-shadow: var(--shadow-lg);
   font-size: .9rem; font-weight: 600; line-height: 1.55; transform-origin: bottom left;
   transition: opacity .25s, transform .3s var(--ease);
@@ -566,14 +571,8 @@ a { color: var(--primary-ink); }
 .companion-bubble.is-pop { animation: pop .45s var(--ease); }
 @keyframes pop { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
 
-/* المشي مع السكرول: خطوات صغيرة */
-.companion.is-walking .companion-btn { animation: walk .42s ease-in-out infinite; }
-@keyframes walk { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
-
 /* علامة المحادثة فوق الشخصية (تنبض بهدوء لتدل أنها قابلة للضغط) */
 .companion-btn { position: relative; }
-/* الصورة فوق العلامة، فتظهر العلامة من خلف رأس مُرشدة ولا تغطي وجهها */
-.companion-btn img { position: relative; z-index: 1; }
 .chat-badge {
   position: absolute; z-index: 0; top: 4px; right: -6px;
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
