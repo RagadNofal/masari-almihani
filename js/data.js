@@ -558,6 +558,21 @@ const FIELD_ORDER = ["IT", "BUS", "CARE", "ENG", "MEDIA", "ART", "HSC", "SPO", "
 /* التخصصات التي لها مشهد كامل (والباقي يظهر كبطاقات في قسم «تخصصات أخرى») */
 const MAIN_FIELDS = ["IT", "BUS", "CARE", "ENG", "MEDIA", "ART", "HSC", "SPO", "BEA", "CON"]; // كل تخصصات سحاب
 
+/* غلاف كرت كل تخصص بالدليل: رسمات من نفس مشهد التخصص، من الخلف للأمام.
+   left / bottom / width = نسب مئوية من مساحة الرسمة */
+const FIELD_COVERS = {
+  IT:    [{ src: "it/desktop", left: 3, bottom: 13, width: 84 }, { src: "it/phone", left: 73, bottom: 3, width: 24 }],
+  BUS:   [{ src: "business/chart", left: 3, bottom: 3, width: 58 }, { src: "business/frames/stand", left: 55, bottom: 2, width: 45 }],
+  CARE:  [{ src: "care/teddy-book", left: 2, bottom: 3, width: 46 }, { src: "care/frames/read", left: 41, bottom: 2, width: 56 }],
+  ENG:   [{ src: "engineering/gears", left: 2, bottom: 3, width: 42 }, { src: "engineering/frames/smile", left: 37, bottom: 2, width: 60 }],
+  MEDIA: [{ src: "media/editing", left: 2, bottom: 3, width: 62 }, { src: "media/frames/stand", left: 60, bottom: 2, width: 36 }],
+  ART:   [{ src: "art/easel", left: 6, bottom: 3, width: 47 }, { src: "art/frames/pose", left: 54, bottom: 2, width: 41 }],
+  HSC:   [{ src: "health/frames/sit", left: 8, bottom: 2, width: 84 }],
+  SPO:   [{ src: "sport/hoop", left: 4, bottom: 3, width: 56 }, { src: "sport/frames/stand", left: 55, bottom: 2, width: 43 }],
+  BEA:   [{ src: "beauty/vanity", left: 4, bottom: 3, width: 44 }, { src: "beauty/frames/smile", left: 45, bottom: 2, width: 50 }],
+  CON:   [{ src: "construction/construction", left: -4, bottom: 3, width: 84 }, { src: "construction/frames/read", left: 62, bottom: 2, width: 38 }]
+};
+
 /* ---------- أسئلة الاختبار ----------
    لكل سؤال 6 خيارات، وكل خيار يعطي نقطة لكل التخصصات القريبة منه (fields).
    كل تخصص موجود في خيار واحد بكل سؤال، فأعلى نتيجة ممكنة لأي تخصص = 6 من 6.

@@ -506,16 +506,18 @@
       <p>${BTEC_INFO.text}</p>
       <ul>${BTEC_INFO.certificates.map((c) => `<li>${icon("award")} ${c}</li>`).join("")}</ul>
       <p>${BTEC_INFO.after}</p>`;
-    // تجربة: شبكة كروت للتخصصات المتوفرة بسحاب، وكل كرت بيفتح نافذة التفاصيل
+    // شبكة التخصصات المتوفرة بسحاب: كل كرت مشهد صغير من التخصص، والضغط عليه بيفتح نافذة التفاصيل
     const sahabN = (id) => SCHOOLS.filter((s) => s.fields.some((x) => x.id === id)).length;
     $("#field-grid").innerHTML = MAIN_FIELDS.map((id) => {
       const f = FIELDS[id], n = sahabN(id);
       return `
         <button type="button" class="fcard" id="field-${id}" data-open="${id}" style="${fieldStyle(f)}">
-          <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
-          <strong class="fcard-name">${f.name}${f.isNew ? ' <span class="new-tag">جديد</span>' : ""}</strong>
-          <span class="fcard-desc">${f.description}</span>
-          <span class="fcard-meta">${icon("map-pin")} ${n === 1 ? "مدرسة وحدة" : n === 2 ? "مدرستين" : n + " مدارس"} بسحاب</span>
+          <span class="fcard-art" aria-hidden="true">${(FIELD_COVERS[id] || []).map((p) =>
+            `<img src="assets/fields/${p.src}.webp" alt="" loading="lazy" style="left:${p.left}%;bottom:${p.bottom}%;width:${p.width}%">`).join("")}</span>
+          <span class="fcard-plate">
+            <strong class="fcard-name">${f.name}${f.isNew ? ' <span class="new-tag">جديد</span>' : ""}</strong>
+            <span class="fcard-meta">${icon("map-pin")} ${n === 1 ? "مدرسة وحدة" : n === 2 ? "مدرستين" : n + " مدارس"} بسحاب</span>
+          </span>
         </button>`;
     }).join("");
     const others = FIELD_ORDER.filter((id) => !MAIN_FIELDS.includes(id));
