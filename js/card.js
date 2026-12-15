@@ -83,9 +83,14 @@ const ResultCard = (function () {
 
   /* ---------- المشهد: شخصية التخصص وأغراضه ---------- */
   async function drawScene(ctx, f, box) {
-    if (f.art && f.art.length) {
+    const art = f.art && f.art.length ? f.art : WINDOW_ART[f.id];
+    if (art) {
+      // مربع بنسبة الرسمة حتى تظهر الشخصية كاملة
+      const bw = Math.min(box.w, box.h * ART_ASPECT[f.id]);
+      const bh = bw / ART_ASPECT[f.id];
+      box = { x: box.x + (box.w - bw) / 2, y: box.y + (box.h - bh), w: bw, h: bh };
       // نرتّب العناصر كما في مشهد التخصص (نِسَب مئوية داخل مربع المشهد)
-      const items = await Promise.all(f.art.map(async (it) => {
+      const items = await Promise.all(art.map(async (it) => {
         if (it.drawing) return { it, im: await svgImage(f) };
         return { it, im: await loadImg(it.frames ? it.frames[0] : it.src) };
       }));

@@ -498,30 +498,23 @@
     const ids = QUIZ_DEEP[group][0].options.map((o) => o.id);
     const others = ranked.slice(1).concat(ids.filter((id) => !ranked.includes(id)));
     const picked = (id) => steps.filter((st, i) => st.group === group && quiz.answers[i] === id)
-      .map((st) => st.q.options.find((o) => o.id === id).text);
+      .map((st) => st.q.options.find((o) => o.id === id));
     const general = steps.filter((st, i) => !st.group && quiz.answers[i] === group)
-      .map((st) => st.q.options.find((o) => o.id === group).text);
+      .map((st) => st.q.options.find((o) => o.id === group));
     return { top, others, picked, reasons: picked(top).concat(general).slice(0, 4) };
   }
 
-  function resultCard(id, reasons, nearest) {
+  // مشهد التخصص داخل كرت أو نافذة: رسماته كاملة فوق الجبال، بدون حركة السكرول
+  function fieldScene(id, key) {
     const f = FIELDS[id];
-    const orbit = (RESULT_ICONS[id] || []).map((n, k, a) => `<span style="--a:${(360 / a.length) * k}deg">${icon(n)}</span>`).join("");
-    return `
-      <article class="glass result-card" style="${fieldStyle(f)}" data-reveal>
-        <div class="badge-stage" aria-hidden="true">
-          <div class="badge-rays"></div><div class="badge-orbit">${orbit}</div>
-          <div class="badge-core${iconClass(f)}">${fieldIcon(f)}</div>
-        </div>
-        <h3 class="result-name">${f.name}</h3>
-        <p class="result-desc">${f.description}</p>
-        <div class="result-why">
-          <h4>${icon("check-check")} طلعلك لأنك اخترت</h4>
-          <ul>${reasons.map((r) => `<li>${r}</li>`).join("")}</ul>
-        </div>
-        ${nearest ? `<p class="result-note">${icon("info")}<span>هاد التخصص مش متوفر حاليًا بمدارس لواء سحاب. الأقرب إله ومتوفر: <strong>${FIELDS[nearest].name}</strong></span></p>` : ""}
-        <ul class="chips" aria-label="أمثلة على مهن">${f.jobs.map((j) => `<li>${icon("badge-check")}${j}</li>`).join("")}</ul>
-      </article>`;
+    const art = f.art && f.art.length ? f : { ...f, art: WINDOW_ART[id], background: FIELDS.IT.background };
+    return `<div class="fd-scene" style="--art:${ART_ASPECT[id]}">${SCENES.build(key, art, { field: id }).replace(/ data-speed="[^"]*"/g, "")}</div>`;
+  }
+
+  // رسمة صغيرة تمثّل التخصص: الشخصية من كرته، أو أكبر رسمة بمشهده
+  function fieldPicture(id) {
+    const cover = (FIELD_COVERS[id] || []).slice(-1)[0];
+    return cover ? `assets/fields/${cover.src}.webp` : WINDOW_ART[id].slice().sort((a, b) => b.width - a.width)[0].src;
   }
 
   let resultTriggers = [];
@@ -534,35 +527,43 @@
     const shareLink = "https://wa.me/?text=" + encodeURIComponent(`طلع مساري المهني: ${lead.name}! جرّب أنت كمان: ${siteUrl()}`);
     const section = $("#result");
 
-    // مشهد المجال الأول في خلفية النتيجة
     section.setAttribute("style", fieldStyle(lead));
-    $("#result-scene").innerHTML = SCENES.build("result", lead, { field: lead.id, scene: lead.scene });
 
     $("#result-content").innerHTML = `
-      <div class="result-head">
-        <p class="section-kicker" data-reveal>${icon("sparkles")} نتيجتك جاهزة</p>
-        <h2 class="section-title" id="result-title" tabindex="-1" data-split>مسارك الأنسب هو</h2>
-      </div>
-      ${resultCard(top, reasons, nearest)}
-      <section class="glass others" aria-labelledby="others-title" data-reveal>
+      <article class="result-card" data-reveal>
+        ${fieldScene(top, "result")}
+        <div class="result-body">
+          <p class="result-kicker">مسارك الأنسب هو</p>
+          <h2 class="result-name" id="result-title" tabindex="-1">${lead.name}</h2>
+          <p class="result-desc">${lead.description}</p>
+          <h3 class="result-sub">طلعلك لأنك اخترت</h3>
+          <ul class="result-why">${reasons.map((o) => `<li><img src="assets/${o.image}" alt=""${o.image.startsWith("hero/") ? ' class="is-wide"' : ""}><span>${o.text}</span></li>`).join("")}</ul>
+          ${nearest ? `<p class="result-note">${icon("info")}<span>هاد التخصص مش متوفر حاليًا بمدارس لواء سحاب. الأقرب إله ومتوفر: <strong>${FIELDS[nearest].name}</strong></span></p>` : ""}
+          <div class="result-main">
+            <button class="btn btn-primary" type="button" id="learn-more">${icon("book-open")} شوف تفاصيل التخصص</button>
+            <a class="btn btn-outline" href="#schools" id="where-btn">${icon("map-pin")} ${here ? `وين بدرسه؟ (${schoolsText(schoolsCount(top))})` : `وين بدرس ${FIELDS[nearest].name}؟`}</a>
+          </div>
+        </div>
+      </article>
+
+      <section class="near" aria-labelledby="others-title" data-reveal>
         <h3 id="others-title">تخصصات قريبة من ميولك</h3>
-        ${others.map((id) => {
-          const f = FIELDS[id], n = schoolsCount(id), why = picked(id)[0];
-          return `<button type="button" class="other" data-near="${id}" style="${fieldStyle(f)}">
-              <span class="other-icon${iconClass(f)}">${fieldIcon(f)}</span>
-              <span class="other-body">
-                <strong>${f.name}</strong>
-                <small>${why ? `اخترت «${why}»` : `${f.jobs[0]}، ${f.jobs[1]}`}</small>
+        <div class="near-grid">${others.map((id) => {
+          const n = schoolsCount(id), why = picked(id)[0];
+          return `<button type="button" class="near-card" data-near="${id}" style="${fieldStyle(FIELDS[id])}">
+              <span class="near-art" aria-hidden="true"><img src="${fieldPicture(id)}" alt=""></span>
+              <span class="near-body">
+                <strong>${FIELDS[id].name}</strong>
+                ${why ? `<small>اخترت «${why.text}»</small>` : ""}
                 <small>${n ? `${schoolsText(n)} بسحاب` : "مش متوفر حاليًا بسحاب"}</small>
               </span>${icon("chevron-left")}</button>`;
-        }).join("")}
+        }).join("")}</div>
       </section>
-      <div class="result-actions" data-reveal>
-        <a class="btn btn-primary" href="#field-${top}" id="learn-more">${icon("book-open")} اعرف أكثر عن هذا التخصص</a>
-        <a class="btn btn-outline" href="#schools" id="where-btn">${icon("map-pin")} ${here ? "وين بدرسه بسحاب؟" : `وين بدرس ${FIELDS[nearest].name} بسحاب؟`}</a>
-        <button class="btn btn-primary" type="button" id="card-btn">${icon("image-down")} احفظ بطاقة نتيجتي</button>
-        <a class="btn btn-whatsapp" href="${shareLink}" target="_blank" rel="noopener">${icon("share-2")} شارك نتيجتك</a>
-        <button class="btn btn-outline" type="button" id="retake-btn">${icon("rotate-ccw")} أعد الاختبار</button>
+
+      <div class="result-tools" data-reveal>
+        <button type="button" id="card-btn">${icon("image-down")} احفظ بطاقة نتيجتي</button>
+        <a href="${shareLink}" target="_blank" rel="noopener">${icon("share-2")} شارك نتيجتك</a>
+        <button type="button" id="retake-btn">${icon("rotate-ccw")} أعد الاختبار</button>
       </div>`;
 
     refreshIcons();
@@ -583,11 +584,7 @@
       finder.select(here ? top : nearest, true);
       scrollToTarget("#schools");
     });
-    $("#learn-more").addEventListener("click", (e) => {
-      e.preventDefault();
-      if (here) scrollToTarget("#field-" + top, () => openDetails(top));
-      else openDetails(top); // ما إله كرت بالشبكة
-    });
+    $("#learn-more").addEventListener("click", () => openDetails(top));
     $$("#result [data-near]").forEach((b) => b.addEventListener("click", () => openDetails(b.dataset.near)));
   }
 
@@ -647,8 +644,12 @@
     scrollToTarget("#result", () => {
       $("#result").classList.add("is-shown");
       currentKey = "result";
-      companion.say(MASCOT.messages.result, 6000);
+      companion.say(MASCOT.messages.result, 4000);
       companion.celebrate();
+      // على الموبايل والتابلت: بتهنّيه وبتنزل عشان ما تغطي النتيجة
+      setTimeout(() => {
+        if (currentKey === "result" && matchMedia("(max-width: 899px)").matches) { companion.el.classList.add("is-away"); companion.sprite.sleep(true); }
+      }, 4500);
       launchConfetti([FIELDS[computeResult().top].color]);
       $("#result-title").focus({ preventScroll: true });
     });
@@ -714,6 +715,17 @@
       if (e.target === dlg || e.target.closest("[data-close]")) dlg.close();
       const w = e.target.closest("[data-where]");
       if (w) { dlg.close(); finder.select(w.dataset.where, true); scrollToTarget("#schools"); }
+      const tab = e.target.closest("[data-tab]");
+      if (tab) selectTab(tab.dataset.tab);
+      const next = e.target.closest("[data-next]");
+      if (next) openDetails(next.dataset.next, $("#fd-body [aria-selected=true]").dataset.tab); // نضل على نفس القسم عشان المقارنة تسهل
+    });
+    dlg.addEventListener("keydown", (e) => {
+      const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
+      if (!step || !e.target.matches("[role=tab]")) return;
+      e.preventDefault();
+      const ids = DETAIL_TABS.map((t) => t.id);
+      selectTab(ids[(ids.indexOf(e.target.dataset.tab) + step + ids.length) % ids.length], true);
     });
   }
 
@@ -740,41 +752,89 @@
       </div>`;
   }
 
-  function openDetails(id) {
-    const f = FIELDS[id], n = SCHOOLS.filter((s) => s.fields.some((x) => x.id === id)).length;
+  /* ---------- نافذة التخصص: الرسمة والوصف بجهة، و3 أقسام بالجهة الثانية ---------- */
+  const DETAIL_TABS = [
+    { id: "study", label: "شو بتدرس" },
+    { id: "work", label: "شو بتشتغل" },
+    { id: "after", label: "بعد الثانوية" }
+  ];
+
+  function detailPanel(tab, f) {
+    const info = FIELD_INFO[f.id] || {};
+    if (tab === "study") {
+      const list = (units) => `<ul>${units.map((u) => `<li>${u}</li>`).join("")}</ul>`;
+      const more = (title, body) => `<details class="fd-units"><summary>${title}${icon("chevron-down")}</summary>${body}</details>`;
+      const tracks = Object.entries(info.tracks || {}).map(([name, units]) => `<h4>${name}</h4>${list(units)}`).join("");
+      return `
+        <h3>أهم المواضيع</h3>
+        <ul class="fd-topics">${f.study.map((s) => `<li>${icon("check")}<span>${s}</span></li>`).join("")}</ul>
+        ${info.units2 ? `
+          <h3>الوحدات بكل صف</h3>
+          ${more("الصف العاشر", list(info.units2))}
+          ${more("الحادي عشر والثاني عشر", list(info.units3) + tracks)}
+          <p class="fd-source">المصدر: موقع برنامج BTEC بوزارة التربية والتعليم</p>` : ""}`;
+    }
+    if (tab === "work") return `
+        <h3>مهن ممكن تشتغلها</h3>
+        <ul class="fd-jobs">${f.jobs.map((j, k) => `<li>${icon(JOB_ICONS[f.id][k])}<span>${j}</span></li>`).join("")}</ul>
+        <h3>المهارات اللي بتكتسبها</h3>
+        <ul class="fd-topics">${f.skills.map((s) => `<li>${icon("star")}<span>${s}</span></li>`).join("")}</ul>`;
+    return `
+        <h3>قدّامك 3 طرق</h3>
+        <ol class="fd-road">
+          <li>${icon("building-2")}<div><strong>سوق العمل</strong><p>${f.paths.work}</p></div></li>
+          <li>${icon("rocket")}<div><strong>مشروعك الخاص</strong><p>${f.paths.business}</p></div></li>
+          <li>${icon("graduation-cap")}<div><strong>الجامعة</strong><p>${f.paths.university}</p></div></li>
+        </ol>`;
+  }
+
+  function selectTab(tab, focus) {
+    $$("#fd-body [role=tab]").forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus({ preventScroll: true });
+    });
+    $$("#fd-body [role=tabpanel]").forEach((p) => { p.hidden = p.dataset.panel !== tab; p.scrollTop = 0; });
+    // على الموبايل: إذا كنا نازلين بالتفاصيل، نرجع لأول القسم الجديد
+    const scroll = $("#fd-body .fd-scroll"), top = $("#fd-body .fd-main").offsetTop;
+    if (scroll.scrollTop > top) scroll.scrollTop = top;
+  }
+
+  function openDetails(id, tab = "study") {
+    const f = FIELDS[id], n = schoolsCount(id);
+    const order = MAIN_FIELDS.concat(FIELD_ORDER.filter((x) => !MAIN_FIELDS.includes(x)));
+    const nextId = order[(order.indexOf(id) + 1) % order.length];
     const dlg = $("#field-dialog");
     dlg.setAttribute("style", fieldStyle(f));
-    const scene = f.art && f.art.length ? `<div class="fd-scene">${SCENES.build("fd-" + id, f, { field: id, scene: f.scene })}</div>` : "";
-    dlg.classList.toggle("has-scene", !!scene);
     $("#fd-body").innerHTML = `
-      <div class="fd-bar"><button type="button" class="fd-close" data-close aria-label="إغلاق">${icon("x")}</button></div>
-      ${scene}
-      <div class="field-title">
-        <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
-        <h2 id="fd-title">${f.name}</h2>
+      <button type="button" class="fd-close" data-close aria-label="إغلاق">${icon("x")}</button>
+      <div class="fd-scroll">
+        <div class="fd-side">
+          ${fieldScene(id, "fd-" + id)}
+          <div class="fd-intro">
+            <h2 id="fd-title" tabindex="-1" autofocus>${f.name}</h2>
+            <p>${f.description}</p>
+          </div>
+        </div>
+        <div class="fd-main">
+          <div class="fd-tabs" role="tablist" aria-label="تفاصيل ${f.name}">${DETAIL_TABS.map((t) =>
+            `<button type="button" role="tab" id="fd-tab-${t.id}" data-tab="${t.id}" aria-controls="fd-panel-${t.id}">${t.label}</button>`).join("")}</div>
+          ${DETAIL_TABS.map((t) =>
+            `<div class="fd-panel" role="tabpanel" id="fd-panel-${t.id}" data-panel="${t.id}" aria-labelledby="fd-tab-${t.id}" tabindex="0">${detailPanel(t.id, f)}</div>`).join("")}
+        </div>
       </div>
-      <p class="field-desc">${f.description}</p>
-      <p class="field-sub">${icon("briefcase")} مهن ممكن تشتغلها</p>
-      <ul class="chips">${f.jobs.map((j) => `<li>${j}</li>`).join("")}</ul>
-      <div class="details-grid">
-        <div><p class="field-sub">${icon("book-open")} شو بيدرس الطالب</p>
-          <ul class="list">${f.study.map((s) => `<li>${s}</li>`).join("")}</ul></div>
-        <div><p class="field-sub">${icon("star")} المهارات اللي بيكتسبها</p>
-          <ul class="chips">${f.skills.map((s) => `<li>${s}</li>`).join("")}</ul></div>
-        <div><p class="field-sub">${icon("signpost")} طريقه بعد الثانوية</p>
-          <div class="paths">
-            <div class="path-item">${icon("building-2")}<div><strong>سوق العمل</strong><p>${f.paths.work}</p></div></div>
-            <div class="path-item">${icon("rocket")}<div><strong>المشروع الخاص</strong><p>${f.paths.business}</p></div></div>
-            <div class="path-item">${icon("graduation-cap")}<div><strong>الجامعة</strong><p>${f.paths.university}</p></div></div>
-          </div></div>
-      </div>
-      ${n
-        ? `<button type="button" class="btn btn-primary fd-where" data-where="${id}">${icon("map-pin")} وين بدرسه بسحاب؟ (${n === 1 ? "مدرسة وحدة" : n === 2 ? "مدرستين" : n + " مدارس"})</button>`
-        : `<p class="fd-none">${icon("info")} هاد التخصص مش متوفر حاليًا بمدارس لواء سحاب.</p>`}`;
+      <div class="fd-foot">
+        ${n
+          ? `<button type="button" class="btn btn-primary" data-where="${id}">${icon("map-pin")} وين بدرسه؟ <span>(${schoolsText(n)})</span></button>`
+          : `<p class="fd-none">${icon("info")} مش متوفر حاليًا بمدارس لواء سحاب</p>`}
+        <button type="button" class="fd-next" data-next="${nextId}" aria-label="التخصص التالي: ${FIELDS[nextId].name}"><span>التالي<small>${FIELDS[nextId].name}</small></span>${icon("arrow-left")}</button>
+      </div>`;
+    selectTab(tab);
     refreshIcons();
-    if (scene) playSceneFrames($("#fd-body"));
-    dlg.showModal();
-    dlg.scrollTop = 0;
+    playSceneFrames($("#fd-body"));
+    if (!dlg.open) dlg.showModal();
+    else $("#fd-title").focus({ preventScroll: true });
   }
 
 
@@ -815,10 +875,6 @@
       $("#finder-missing").innerHTML = `<h3 class="fn-title">${icon("map-pin-off")} مش متوفرة حاليًا بمدارس سحاب</h3>
         <ul class="fn-tags">${other.map((id) => `<li style="${fieldStyle(FIELDS[id])}">${icon(FIELDS[id].icon)} ${FIELDS[id].name}</li>`).join("")}</ul>
         <p>بتقدر تشوف مدارسها بباقي المديريات على ${link}خريطة الوزارة ${icon("external-link")}</a></p>`;
-      $("#finder-source").innerHTML = `<h3 class="fn-title">${icon("badge-check")} من وين المعلومات؟</h3>
-        <p>${link}${SCHOOLS_INFO.source} ${icon("external-link")}</a></p>
-        <p class="fn-meta">${icon("calendar")} آخر تحديث: ${SCHOOLS_INFO.updated}</p>
-        <p class="fn-meta">${icon("sparkles")} «مستحدث» يعني تخصص أو مدرسة جديدة حسب بيانات الوزارة.</p>`;
 
       $("#finder-fields").addEventListener("click", (e) => {
         const b = e.target.closest(".ff-btn");
@@ -959,7 +1015,7 @@
 
     // رسمة التخصص تكبر بلطف عند الوصول إليها
     const art = $(".scene-art", section);
-    if (art && !isHero) {
+    if (art && !isHero && !art.closest(".fd-scene")) {
       // عناصر الصور تدخل واحدًا بعد الآخر: تصعد وتكبر وتستقر بارتداد خفيف
       const items = art.classList.contains("has-items");
       const t = gsap.from(items ? $$(".art-in", art) : art.children, items
@@ -1081,6 +1137,7 @@
     // على الموبايل تنزل مُرشدة وقت الأسئلة عشان ما تغطي الخيارات (CSS: .is-tucked)
     const tucked = key === "quiz" || key === "btec";
     companion.el.classList.toggle("is-tucked", tucked);
+    companion.el.classList.remove("is-away");
     companion.sprite.sleep(tucked && window.matchMedia("(max-width: 639px)").matches);
 
     $$(".topnav a").forEach((a) => {
@@ -1246,7 +1303,7 @@
       if (action === "guide") { scrollToTarget("#btec"); return; }
       if (action.startsWith("schools")) { finder.select(action.split(":")[1] || "", true); scrollToTarget("#schools"); return; }
       const id = action.split(":")[1];
-      scrollToTarget("#field-" + id, () => openDetails(id, true));
+      scrollToTarget("#field-" + id, () => openDetails(id));
     }
   };
 

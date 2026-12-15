@@ -261,7 +261,7 @@ const FIELDS = {
       "المبادئ الميكانيكية والكهربائية والإلكترونية",
       "تصميم وتصنيع المنتجات",
       "الكهرباء: الأنظمة ثلاثية الطور والدوائر الإلكترونية",
-      "الميكانيك: تقنيات اللحام | المركبات: أنظمة التصنيع الحديثة"
+      "الميكانيك: تقنيات اللحام، والمركبات: أنظمة التصنيع الحديثة"
     ],
     skills: ["قراءة المخططات", "استخدام الأدوات بأمان", "الدقة وحل الأعطال", "التفكير العملي"],
     paths: {
@@ -587,6 +587,53 @@ const FIELD_COVERS = {
   BEA:   [{ src: "beauty/vanity", left: 4, bottom: 3, width: 44 }, { src: "beauty/frames/smile", left: 45, bottom: 2, width: 50 }],
   CON:   [{ src: "construction/construction", left: -4, bottom: 3, width: 84 }, { src: "construction/frames/read", left: 62, bottom: 2, width: 38 }]
 };
+
+/* ---------- نافذة تفاصيل التخصص ----------
+   JOB_ICONS: أيقونة لكل مهنة بنفس ترتيب jobs
+   WINDOW_ART: رسمات التخصصات اللي ما إلها art (نفس طريقة art)
+   ART_ASPECT: نسبة عرض صندوق الرسمات لارتفاعه، محسوبة بحيث ما ينقص إشي من الشخصية (عدّلها إذا غيّرت art)
+*/
+const JOB_ICONS = {
+  IT: ["code-xml", "network", "shield-check", "chart-column"],
+  BUS: ["megaphone", "shopping-bag", "headset", "lightbulb"],
+  CARE: ["blocks", "school", "party-popper", "baby"],
+  ENG: ["zap", "cpu", "car", "factory"],
+  MEDIA: ["film", "video", "clapperboard", "mic"],
+  ART: ["pen-tool", "camera", "shirt", "app-window"],
+  HSC: ["stethoscope", "heart-handshake", "accessibility", "users"],
+  SPO: ["dumbbell", "user-check", "building-2", "calendar-check"],
+  BEA: ["scissors", "brush", "sparkles", "store"],
+  CON: ["hard-hat", "paint-roller", "clipboard-check", "ruler"],
+  AGR: ["sprout", "egg", "trees", "tractor"],
+  HOS: ["concierge-bell", "smile", "utensils", "calendar-check"],
+  TOU: ["map", "plane", "route", "headset"],
+  ESP: ["trophy", "gamepad-2", "wrench", "users"]
+};
+
+const WINDOW_ART = {
+  AGR: [
+    { src: "assets/quiz/tree.svg", left: 0, top: 6, width: 44, motion: "" },
+    { src: "assets/quiz/barn.svg", left: 30, top: 22, width: 62, motion: "" },
+    { src: "assets/quiz/wheat.svg", left: 73, top: 44, width: 26, motion: "float" }
+  ],
+  HOS: [
+    { src: "assets/quiz/cloche.svg", left: 24, top: 20, width: 60, motion: "" },
+    { src: "assets/quiz/bell.svg", left: 0, top: 48, width: 30, motion: "float" },
+    { src: "assets/fields/health/armchair.webp", left: 78, top: 42, width: 24, motion: "" }
+  ],
+  TOU: [
+    { src: "assets/quiz/map.svg", left: 22, top: 6, width: 62, motion: "" },
+    { src: "assets/quiz/suitcase.svg", left: 0, top: 40, width: 40, motion: "" },
+    { src: "assets/fields/media/camera.webp", left: 78, top: 50, width: 24, motion: "float" }
+  ],
+  ESP: [
+    { src: "assets/fields/it/desktop.webp", left: 22, top: 0, width: 58, motion: "" },
+    { src: "assets/quiz/gamepad.svg", left: 4, top: 50, width: 40, motion: "float" },
+    { src: "assets/fields/sport/medal.webp", left: 80, top: 8, width: 18, motion: "" }
+  ]
+};
+
+const ART_ASPECT = { IT: 2.1, BUS: 1.23, CARE: 1.38, ENG: 1.72, MEDIA: 1.34, ART: 1.34, BEA: 1.5, CON: 1.49, HSC: 1.88, SPO: 1.55, AGR: 1.51, HOS: 1.6, TOU: 1.8, ESP: 1.5 };
 
 /* ---------- أسئلة الاختبار ----------
    الاختبار متفرّع: كل طالب بيشوف 6 أسئلة.
