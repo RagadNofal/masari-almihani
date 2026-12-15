@@ -445,7 +445,7 @@ a { color: var(--primary-ink); }
 .more-card .field-title h3 { font-size: 1.25rem; color: var(--c-ink); line-height: 1.4; }
 .more-card .field-icon { width: 46px; height: 46px; font-size: 1.4rem; border-radius: 14px; }
 .more-card .chips { justify-content: flex-start; }
-.new-tag { font-family: var(--font); font-size: .75rem; font-weight: 700; color: #fff; background: var(--c); padding: 1px 8px; border-radius: 6px; vertical-align: middle; }
+.new-tag { font-family: var(--font); font-size: .75rem; font-weight: 700; color: #fff; background: var(--c-ink); padding: 1px 8px; border-radius: 6px; vertical-align: middle; }
 @media (min-width: 640px) { .more-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1000px) { .more-grid { grid-template-columns: repeat(3, 1fr); } }
 
@@ -476,7 +476,7 @@ a { color: var(--primary-ink); }
 .ff-btn:hover { border-color: var(--c); transform: translateY(-2px); }
 .ff-btn .lucide { font-size: 1.15rem; color: var(--c); }
 .ff-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--c-soft); flex-shrink: 0; }
-.ff-btn[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
+.ff-btn[aria-pressed="true"] { background: var(--c-ink); border-color: var(--c-ink); color: #fff; }
 .ff-btn[aria-pressed="true"] .lucide { color: #fff; }
 .ff-btn[aria-pressed="true"] .ff-icon { background: rgba(255,255,255,.22); }
 .finder-gender { display: flex; margin-top: 14px; border: 2px solid var(--border); border-radius: 12px; overflow: hidden; }
@@ -492,11 +492,12 @@ a { color: var(--primary-ink); }
 .school-num { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--grad); color: #fff; font-weight: 800; flex-shrink: 0; }
 .school-body { flex: 1; min-width: 0; }
 .school-card h3 { font-size: 1.08rem; line-height: 1.5; color: var(--text); }
+.school-name { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
 .school-meta { display: flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--muted); }
 .school-fields { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .school-fields li { font-size: .85rem; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: var(--c-soft); color: var(--c-ink); border: 1.5px solid transparent; }
 .school-fields li.is-match { border-color: var(--c); }
-.school-fields em { font-style: normal; font-size: .75rem; color: #fff; background: var(--c); padding: 0 6px; border-radius: 5px; }
+.school-fields em { font-style: normal; font-size: .75rem; color: #fff; background: var(--c-ink); padding: 0 6px; border-radius: 5px; }
 .school-fields small { font-weight: 500; }
 .school-map { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 700; text-decoration: none; }
 .school-map:hover { text-decoration: underline; }
@@ -540,7 +541,7 @@ a { color: var(--primary-ink); }
 .companion.is-hidden { transform: translateY(130%); opacity: 0; }
 /* على الموبايل: وقت أسئلة الاختبار تنزل مُرشدة كلها لتحت عشان ما تغطي الخيارات (نصيحتها مكتوبة داخل بطاقة السؤال) */
 @media (max-width: 639px) {
-  .companion.is-tucked { transform: translateY(130%); opacity: 0; pointer-events: none; }
+  .companion.is-tucked { transform: translateY(130%); opacity: 0; pointer-events: none; visibility: hidden; transition: transform .6s var(--ease), opacity .4s, visibility 0s .6s; }
 }
 .companion-btn { transition: height .7s var(--ease); }
 .companion.is-big .companion-btn { height: min(30vh, 260px); }
@@ -641,7 +642,7 @@ a { color: var(--primary-ink); }
 .chat-send { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; border: 0; border-radius: 14px; background: var(--grad); color: #fff; font-size: 1.25rem; cursor: pointer; }
 .chat-send .lucide { transform: scaleX(-1); } /* السهم يشير لليسار مع الاتجاه العربي */
 /* على الموبايل: الشخصية تختفي خلف النافذة أثناء المحادثة */
-.chat-open .companion { opacity: 0; pointer-events: none; }
+.chat-open .companion { opacity: 0; pointer-events: none; visibility: hidden; }
 
 /* حلقة نبض تجذب الانتباه */
 .hint-pulse { animation: hintPulse 1.6s ease-out 3; }
@@ -669,7 +670,7 @@ a { color: var(--primary-ink); }
   .companion { flex-direction: row; align-items: flex-end; gap: 4px; }
   /* المحادثة بجانب الشخصية على الشاشات الكبيرة، والشخصية تبقى ظاهرة */
   .chat { inset: auto auto 20px 150px; width: 390px; height: min(74vh, 600px); }
-  .chat-open .companion { opacity: 1; pointer-events: auto; }
+  .chat-open .companion { opacity: 1; pointer-events: auto; visibility: visible; }
   .chat-open .companion-bubble { opacity: 0; pointer-events: none; }
   .companion-bubble { margin: 0 0 110px; font-size: .98rem; max-width: 260px; }
   .topnav a { font-size: 1rem; padding: 0 14px; }
@@ -761,6 +762,10 @@ a { color: var(--primary-ink); }
   box-shadow: var(--shadow-lg); direction: rtl; text-align: right;
 }
 .fdialog::backdrop { background: rgba(42, 35, 70, .55); }
+/* الصفحة ثابتة ورا أي نافذة مفتوحة، ومكان شريط السكرول محجوز عشان ما تنط */
+html:has(dialog[open]) { scrollbar-gutter: stable; }
+body:has(dialog[open]) { overflow: hidden; }
+.fdialog, .card-dialog { overscroll-behavior: contain; }
 .fdialog[open] { animation: fd-in .35s var(--ease); }
 @keyframes fd-in { from { opacity: 0; transform: translateY(24px); } }
 .fdialog .field-title { padding-left: 44px; }
@@ -769,8 +774,10 @@ a { color: var(--primary-ink); }
 .fdialog .list { margin: 0; padding-inline-start: 20px; }
 .fdialog .list li::marker { color: var(--c); }
 .fdialog .details-grid { padding-top: 14px; }
-.fdialog { position: fixed; }
-.fd-close { position: absolute; top: 14px; left: 14px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 12px; background: var(--c-soft); color: var(--c-ink); font-size: 1.2rem; cursor: pointer; z-index: 1; }
+/* زر الإغلاق يضل ظاهر وإحنا ننزل بالتفاصيل: شريط ارتفاعه صفر ملتصق أعلى النافذة */
+.fd-bar { position: sticky; top: 14px; height: 0; z-index: 3; }
+.fdialog:not(.has-scene) .fd-bar { top: -8px; }
+.fd-close { position: absolute; top: 0; left: -4px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 12px; background: var(--c-soft); color: var(--c-ink); font-size: 1.2rem; cursor: pointer; box-shadow: 0 2px 8px rgba(42, 35, 70, .16); }
 .fd-where { width: 100%; margin-top: 16px; }
 .fd-none { display: flex; align-items: center; gap: 6px; margin-top: 16px; padding: 10px 12px; background: var(--c-soft); border-radius: 12px; color: var(--c-ink); font-weight: 700; font-size: .92rem; }
 
@@ -787,7 +794,7 @@ a { color: var(--primary-ink); }
 .fd-scene .art-item:nth-child(4) .art-in { animation-delay: .24s; }
 .fd-scene .art-item:nth-child(5) .art-in { animation-delay: .32s; }
 @keyframes fd-pop { from { opacity: 0; transform: translateY(22px) scale(.9); } }
-.fdialog.has-scene .fd-close { background: rgba(255, 255, 255, .85); z-index: 3; }
+.fdialog.has-scene .fd-close { background: rgba(255, 255, 255, .94); }
 .fdialog.has-scene .field-title { padding-left: 0; }
 @media (min-width: 640px) { .fd-scene { height: 300px; } .fdialog .fd-scene .scene-art { inset-inline: 22%; top: 6%; } }
 /* أيقونة صورة طويلة (مثل الميدالية) ما تطلع برا مربعها */

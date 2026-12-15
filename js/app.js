@@ -567,7 +567,7 @@
     const scene = f.art && f.art.length ? `<div class="fd-scene">${SCENES.build("fd-" + id, f, { field: id, scene: f.scene })}</div>` : "";
     dlg.classList.toggle("has-scene", !!scene);
     $("#fd-body").innerHTML = `
-      <button type="button" class="fd-close" data-close aria-label="إغلاق">${icon("x")}</button>
+      <div class="fd-bar"><button type="button" class="fd-close" data-close aria-label="إغلاق">${icon("x")}</button></div>
       ${scene}
       <div class="field-title">
         <span class="field-icon${iconClass(f)}">${fieldIcon(f)}</span>
@@ -689,10 +689,10 @@
         ? `${items.length > 2 ? items.length + " مدارس" : items.length === 2 ? "مدرستان" : "مدرسة واحدة"}${f ? " فيها " + f.name : ""}`
         : "ما في مدارس بهاد الاختيار، جرّب تغيّر الفلتر";
       $("#finder-list").innerHTML = items.map((s, n) => `
-        <li class="school-card glass" data-school="${s.i}" tabindex="0">
+        <li class="school-card glass" data-school="${s.i}">
           <span class="school-num" aria-hidden="true">${n + 1}</span>
           <div class="school-body">
-            <h3>${s.name}</h3>
+            <h3><button type="button" class="school-name" aria-label="${s.name}: اعرضها على الخريطة">${s.name}</button></h3>
             <p class="school-meta">${icon(s.gender === "f" ? "user-round" : "user")} ${s.gender === "f" ? "مدرسة طالبات" : "مدرسة طلاب"}</p>
             <ul class="school-fields">
               ${s.fields.map((x) => `<li class="${x.id === this.field ? "is-match" : ""}" style="${fieldStyle(FIELDS[x.id])}">
@@ -732,7 +732,7 @@
       if (!this.map) return;
       this.markers.forEach((m) => m.remove());
       this.markers = items.map((s, n) => {
-        const color = this.field ? FIELDS[this.field].color : "#6C4FE0";
+        const color = this.field ? FIELDS[this.field].ink : "#6C4FE0";
         const m = L.marker([s.lat, s.lng], {
           title: s.name,
           icon: L.divIcon({ className: "map-pin", html: `<span style="background:${color}"><b>${n + 1}</b></span>`, iconSize: [34, 42], iconAnchor: [17, 40] })
