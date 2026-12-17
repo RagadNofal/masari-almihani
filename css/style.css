@@ -6,6 +6,14 @@
    ========================================================= */
 
 /* ---------- 1) الألوان والقياسات ---------- */
+/* الخطوط محفوظة بالموقع نفسه (أسرع من Google Fonts)، وفيها الحروف اللي بنحتاجها بس.
+   Masari Sans = نسخة مصغّرة من IBM Plex Sans Arabic (الرخص بـ assets/fonts) */
+@font-face { font-family: "Masari Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("../assets/fonts/masari-sans-400.woff2") format("woff2"); }
+@font-face { font-family: "Masari Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("../assets/fonts/masari-sans-600.woff2") format("woff2"); }
+@font-face { font-family: "Masari Sans"; font-weight: 700 900; font-style: normal; font-display: swap; src: url("../assets/fonts/masari-sans-700.woff2") format("woff2"); }
+@font-face { font-family: "Reem Kufi"; font-weight: 500 700; font-style: normal; font-display: swap; src: url("../assets/fonts/reem-kufi-700.woff2") format("woff2"); }
+@font-face { font-family: "Aref Ruqaa"; font-weight: 700; font-style: normal; font-display: swap; src: url("../assets/fonts/aref-ruqaa-700.woff2") format("woff2"); }
+
 :root {
   --bg: #F6F4FF;
   --card: #FFFFFF;
@@ -27,8 +35,8 @@
   --shadow-lg: 0 18px 44px rgba(86, 56, 201, .18);
   --glass: rgba(255, 255, 255, .82);
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --font: "IBM Plex Sans Arabic", system-ui, sans-serif;  /* النصوص */
-  --font-display: "Reem Kufi", "IBM Plex Sans Arabic", sans-serif; /* العناوين */
+  --font: "Masari Sans", system-ui, sans-serif;  /* النصوص */
+  --font-display: "Reem Kufi", "Masari Sans", sans-serif; /* العناوين */
   --font-script: "Aref Ruqaa", serif;                      /* شعار الملتقى */
   --grad: linear-gradient(120deg, #6C4FE0, #C25FA8);      /* بنفسجي ← وردي */
   --topbar: 64px;
@@ -314,7 +322,7 @@ a { color: var(--primary-ink); }
   min-height: 24px; transform-origin: right center;
   color: var(--primary-ink); font-weight: 600; font-size: .92rem; line-height: 1.6;
 }
-.quiz-hint::before { content: "مُرشدة: "; color: var(--muted); font-weight: 500; }
+.quiz-hint::before { content: "مُرشدة: "; color: var(--muted); font-weight: 400; }
 .quiz-hint.is-pop { animation: pop .4s var(--ease); }
 .question-title { font-size: 1.55rem; text-align: center; margin: 4px 0 10px; line-height: 1.5; }
 
@@ -495,7 +503,7 @@ a { color: var(--primary-ink); }
 .school-fields li.is-match { border-color: var(--c); }
 .school-fields em { font-style: normal; font-size: .75rem; color: #fff; background: var(--c-ink); padding: 0 6px; border-radius: 5px; }
 .school-side { display: grid; justify-items: center; gap: 4px; min-width: 42px; flex-shrink: 0; font-size: .8rem; font-weight: 700; color: var(--muted); }
-.school-fields small { font-weight: 500; }
+.school-fields small { font-weight: 400; }
 .school-map { display: grid; justify-items: center; align-content: center; gap: 2px; flex-shrink: 0; min-width: 58px; min-height: 58px; border-radius: 14px; background: var(--soft); color: var(--primary-ink); font-size: .8rem; font-weight: 700; text-decoration: none; transition: background-color .2s, color .2s; }
 .school-map .lucide { font-size: 1.25rem; }
 .school-map:hover { background: var(--primary); color: #fff; }

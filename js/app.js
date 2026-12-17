@@ -424,7 +424,9 @@
     updateTrack();
     quiz.locked = false;
     // نجهّز صور السؤال الجاي من هلأ عشان تطلع فورًا
-    if (steps[i + 1]) stepOptions(steps[i + 1]).forEach((o) => { new Image().src = `assets/${o.image}`; });
+    // (أول سؤال: بعد ما تخلص الصفحة تتحمّل، عشان ما نزاحم أول شاشة)
+    const warm = () => { if (steps[i + 1]) stepOptions(steps[i + 1]).forEach((o) => { new Image().src = `assets/${o.image}`; }); };
+    if (document.readyState === "complete") warm(); else window.addEventListener("load", warm, { once: true });
 
     // حركة دخول السؤال: في الاتجاه العربي، التقدم يأتي من اليسار
     if (hasGSAP && !reducedMotion) {
@@ -1279,7 +1281,8 @@
       const place = currentKey + (this.result() || "");
       if (place !== this.place && !this.busy) {
         this.place = place;
-        const line = (currentKey !== "result" || this.result()) && CHAT_PLACE_LINES[currentKey];
+        const key = currentKey === "result" && this.result() && !schoolsCount(this.result()) ? "resultAway" : currentKey;
+        const line = (currentKey !== "result" || this.result()) && CHAT_PLACE_LINES[key];
         if (line && !this.said[place]) {
           this.said[place] = true;
           this.addMessage(line.replace("{f}", this.result() ? FIELDS[this.result()].name : ""), "bot");

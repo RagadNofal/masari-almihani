@@ -25,14 +25,14 @@
   <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 
-  <!-- الخطوط: Reem Kufi للعناوين، Aref Ruqaa لشعار الملتقى، IBM Plex Sans Arabic للنصوص -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
-
-  <!-- صورة الشخصية الأولى تُحمَّل مبكرًا لأنها في أول شاشة -->
+  <!-- أول شاشة: الخطوط والجبال ومُرشدة بتتحمّل قبل غيرها -->
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/reem-kufi-700.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/aref-ruqaa-700.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/masari-sans-700.woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/hero/mountains-far.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/hero/mountains-near.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/mascot/murshida.webp">
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
   <a class="skip-link" href="#quiz">تخطَّ إلى الاختبار</a>
@@ -43,7 +43,7 @@
   <!-- الشريط العلوي -->
   <header class="topbar" id="topbar">
     <a href="#home" class="brand" data-scroll>
-      <img class="brand-logo" src="assets/logo.webp" alt="شعار ملتقى BTEC: من المهارة إلى الريادة" width="49" height="52">
+      <img class="brand-logo" src="assets/logo-small.webp" alt="شعار ملتقى BTEC: من المهارة إلى الريادة" width="49" height="52">
       <span>مساري المهني</span>
     </a>
     <nav class="topnav" aria-label="أقسام الرحلة">
@@ -193,7 +193,7 @@
   </main>
 
   <!-- سطر الشكر في آخر الموقع (النص من SITE في data.js) -->
-  <footer class="site-foot"><img src="assets/logo.webp" alt="" width="66" height="70" loading="lazy"><p id="site-credit"></p></footer>
+  <footer class="site-foot"><img src="assets/logo-small.webp" alt="" width="66" height="70" loading="lazy"><p id="site-credit"></p></footer>
 
   <!-- ================= الشخصية المرافقة «مُرشدة» ================= -->
   <!-- مُرشدة واحدة ثابتة أسفل الشاشة طوال الرحلة: كبيرة في الرئيسية ثم تصغر -->
@@ -232,20 +232,20 @@
     </form>
   </section>
 
-  <!-- المكتبات: GSAP وScrollTrigger للحركات، Lucide للأيقونات، canvas-confetti للاحتفال -->
+  <!-- المكتبات: GSAP وScrollTrigger للحركات، canvas-confetti للاحتفال -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollToPlugin.min.js" defer></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
   <!-- ملفات الموقع -->
-  <script src="js/data.js?v=13" defer></script>
-  <script src="js/schools.js?v=13" defer></script>
-  <script src="js/knowledge.js?v=13" defer></script>
-  <script src="js/scenes.js?v=13" defer></script>
-  <script src="js/chat-more.js?v=13" defer></script>
-  <script src="js/chatbot.js?v=13" defer></script>
-  <script src="js/card.js?v=13" defer></script>
-  <script src="js/app.js?v=13" defer></script>
+  <script src="js/icons.js?v=14" defer></script>
+  <script src="js/data.js?v=14" defer></script>
+  <script src="js/schools.js?v=14" defer></script>
+  <script src="js/knowledge.js?v=14" defer></script>
+  <script src="js/scenes.js?v=14" defer></script>
+  <script src="js/chat-more.js?v=14" defer></script>
+  <script src="js/chatbot.js?v=14" defer></script>
+  <script src="js/card.js?v=14" defer></script>
+  <script src="js/app.js?v=14" defer></script>
 </body>
 </html>

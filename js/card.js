@@ -16,8 +16,8 @@ const ResultCard = (function () {
   const CARD_FRAME = ""; // مثال: "assets/card/frame.webp" (اتركيه فارغًا لاستخدام الخلفية المرسومة)
   const SKY = "assets/fields/it/background.webp";
   const HILLS = "assets/hero/mountains-far.webp";
-  const FONT = '"IBM Plex Sans Arabic", system-ui, sans-serif';
-  const DISPLAY = '"Reem Kufi", "IBM Plex Sans Arabic", sans-serif';
+  const FONT = '"Masari Sans", system-ui, sans-serif';
+  const DISPLAY = '"Reem Kufi", "Masari Sans", sans-serif';
   const SCRIPT = '"Aref Ruqaa", serif';
 
   /* ---------- أدوات صغيرة ---------- */
@@ -125,10 +125,8 @@ const ResultCard = (function () {
   // أيقونة Lucide كصورة (لونها أبيض أو لون التخصص)
   function iconImage(name, color, size) {
     if (typeof lucide === "undefined" || !lucide.icons) return Promise.resolve(null);
-    const key = name.split("-").map((p) => p[0].toUpperCase() + p.slice(1)).join("");
-    const node = lucide.icons[key];
-    if (!node) return Promise.resolve(null);
-    const el = lucide.createElement(node);
+    const el = lucide.createElement(name);
+    if (!el) return Promise.resolve(null);
     el.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     el.setAttribute("width", size);
     el.setAttribute("height", size);

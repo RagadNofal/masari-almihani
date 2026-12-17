@@ -662,34 +662,34 @@ const QUIZ_GENERAL = [
   {
     text: "يوم مفتوح بالمدرسة، وين بتروح أول إشي؟",
     options: [
-      { id: "TECH", text: "مختبر الحاسوب", image: "fields/it/desktop.webp" },
-      { id: "BUILD", text: "ورشة العدد والأدوات", image: "fields/engineering/gears.webp" },
-      { id: "CARE", text: "زاوية الإسعاف ومساعدة الصغار", image: "fields/care/icon-firstaid.webp" },
-      { id: "CREATE", text: "ركن الرسم والتصميم", image: "fields/art/palette.webp" },
-      { id: "PEOPLE", text: "بازار البيع واستقبال الزوار", image: "fields/business/handshake.webp" },
-      { id: "ACTIVE", text: "الملعب والساحة", image: "fields/sport/hoop.webp" }
+      { id: "TECH", text: "مختبر الحاسوب", image: "quiz/opt/it-desktop.webp" },
+      { id: "BUILD", text: "ورشة العدد والأدوات", image: "quiz/opt/engineering-gears.webp" },
+      { id: "CARE", text: "زاوية الإسعاف ومساعدة الصغار", image: "quiz/opt/care-icon-firstaid.webp" },
+      { id: "CREATE", text: "ركن الرسم والتصميم", image: "quiz/opt/art-palette.webp" },
+      { id: "PEOPLE", text: "بازار البيع واستقبال الزوار", image: "quiz/opt/business-handshake.webp" },
+      { id: "ACTIVE", text: "الملعب والساحة", image: "quiz/opt/sport-hoop.webp" }
     ]
   },
   {
     text: "صارت مشاكل بنشاط المدرسة، أي وحدة بتحلّها؟",
     options: [
-      { id: "TECH", text: "شاشة العرض ما اشتغلت", image: "fields/media/tablet.webp" },
-      { id: "BUILD", text: "المنصة انكسرت", image: "fields/engineering/icon-gear.webp" },
-      { id: "CARE", text: "طفل خايف وبيبكي", image: "fields/care/teddy-book.webp" },
-      { id: "CREATE", text: "المكان شكله ممل", image: "fields/art/frames/paint.webp" },
-      { id: "PEOPLE", text: "الضيوف وصلوا وما حدا استقبلهم", image: "fields/business/frames/present-c.webp" },
-      { id: "ACTIVE", text: "المسابقات برّا بدها حدا يقودها", image: "fields/sport/stopwatch.webp" }
+      { id: "TECH", text: "شاشة العرض ما اشتغلت", image: "quiz/opt/media-tablet.webp" },
+      { id: "BUILD", text: "المنصة انكسرت", image: "quiz/opt/engineering-icon-gear.webp" },
+      { id: "CARE", text: "طفل خايف وبيبكي", image: "quiz/opt/care-teddy-book.webp" },
+      { id: "CREATE", text: "المكان شكله ممل", image: "quiz/opt/art-paint.webp" },
+      { id: "PEOPLE", text: "الضيوف وصلوا وما حدا استقبلهم", image: "quiz/opt/business-present-c.webp" },
+      { id: "ACTIVE", text: "المسابقات برّا بدها حدا يقودها", image: "quiz/opt/sport-stopwatch.webp" }
     ]
   },
   {
     text: "بدك تتدرّب أسبوع بشغل حقيقي، وين بتختار؟",
     options: [
-      { id: "TECH", text: "شركة برامج وألعاب", image: "fields/it/phone.webp" },
-      { id: "BUILD", text: "ورشة أو موقع بناء", image: "fields/construction/helmet.webp" },
-      { id: "CARE", text: "مركز رعاية", image: "fields/health/care.webp" },
-      { id: "CREATE", text: "استوديو تصميم", image: "fields/art/easel.webp" },
-      { id: "PEOPLE", text: "شركة أو فندق", image: "fields/business/icon-briefcase.webp" },
-      { id: "ACTIVE", text: "نادي رياضي أو مزرعة أو رحلات", image: "fields/sport/gear.webp" }
+      { id: "TECH", text: "شركة برامج وألعاب", image: "quiz/opt/it-phone.webp" },
+      { id: "BUILD", text: "ورشة أو موقع بناء", image: "quiz/opt/construction-helmet.webp" },
+      { id: "CARE", text: "مركز رعاية", image: "quiz/opt/health-care.webp" },
+      { id: "CREATE", text: "استوديو تصميم", image: "quiz/opt/art-easel.webp" },
+      { id: "PEOPLE", text: "شركة أو فندق", image: "quiz/opt/business-icon-briefcase.webp" },
+      { id: "ACTIVE", text: "نادي رياضي أو مزرعة أو رحلات", image: "quiz/opt/sport-gear.webp" }
     ]
   }
 ];
@@ -699,25 +699,25 @@ const QUIZ_DEEP = {
     {
       text: "فريقك بيعمل لعبة، أي جزء بتستلم؟",
       options: [
-        { id: "IT", text: "تكتب الكود اللي بيشغّلها", image: "fields/it/icon-code.webp" },
-        { id: "ESP", text: "تنظّم بطولة عليها", image: "fields/sport/medal.webp" },
-        { id: "MEDIA", text: "تعمل فيديو الإعلان تبعها", image: "fields/media/camera.webp" }
+        { id: "IT", text: "تكتب الكود اللي بيشغّلها", image: "quiz/opt/it-icon-code.webp" },
+        { id: "ESP", text: "تنظّم بطولة عليها", image: "quiz/opt/sport-medal.webp" },
+        { id: "MEDIA", text: "تعمل فيديو الإعلان تبعها", image: "quiz/opt/media-camera.webp" }
       ]
     },
     {
       text: "شو بيشدّك تعرفه أكثر؟",
       options: [
-        { id: "IT", text: "كيف تحمي الأجهزة من الاختراق", image: "fields/it/server.webp" },
+        { id: "IT", text: "كيف تحمي الأجهزة من الاختراق", image: "quiz/opt/it-server.webp" },
         { id: "ESP", text: "كيف بتنعمل بطولات الألعاب", image: "quiz/gamepad.svg" },
-        { id: "MEDIA", text: "كيف ينعمل المونتاج والصوت", image: "fields/media/editing.webp" }
+        { id: "MEDIA", text: "كيف ينعمل المونتاج والصوت", image: "quiz/opt/media-editing.webp" }
       ]
     },
     {
       text: "أي يوم شغل بيناسبك أكثر؟",
       options: [
-        { id: "IT", text: "تلاقي الغلط بالبرنامج وتصلّحه", image: "fields/it/chip.webp" },
-        { id: "ESP", text: "تجهّز أجهزة البطولة وبثها المباشر", image: "fields/media/mic.webp" },
-        { id: "MEDIA", text: "تصوّر فيديو وتجهّزه للنشر", image: "fields/media/frames/shoot.webp" }
+        { id: "IT", text: "تلاقي الغلط بالبرنامج وتصلّحه", image: "quiz/opt/it-chip.webp" },
+        { id: "ESP", text: "تجهّز أجهزة البطولة وبثها المباشر", image: "quiz/opt/media-mic.webp" },
+        { id: "MEDIA", text: "تصوّر فيديو وتجهّزه للنشر", image: "quiz/opt/media-shoot.webp" }
       ]
     }
   ],
@@ -725,24 +725,24 @@ const QUIZ_DEEP = {
     {
       text: "قدّامك مشروع، أي جزء بتمسكه؟",
       options: [
-        { id: "ENG", text: "تشغّل الماتور وتعرف ليش وقف", image: "fields/engineering/vehicle.webp" },
-        { id: "CON", text: "تقرأ مخطط البيت وتتابع بناه", image: "fields/construction/frames/read.webp" },
+        { id: "ENG", text: "تشغّل الماتور وتعرف ليش وقف", image: "quiz/opt/engineering-vehicle.webp" },
+        { id: "CON", text: "تقرأ مخطط البيت وتتابع بناه", image: "quiz/opt/construction-read.webp" },
         { id: "AGR", text: "تجهّز مشتل وتتابع نموّه", image: "quiz/sprout.svg" }
       ]
     },
     {
       text: "شو بيشدّك تعرفه أكثر؟",
       options: [
-        { id: "ENG", text: "كيف بتشتغل الدوائر الكهربائية", image: "fields/engineering/circuit.webp" },
-        { id: "CON", text: "شو المواد اللي بتخلي البناية قوية", image: "fields/construction/construction.webp" },
+        { id: "ENG", text: "كيف بتشتغل الدوائر الكهربائية", image: "quiz/opt/engineering-circuit.webp" },
+        { id: "CON", text: "شو المواد اللي بتخلي البناية قوية", image: "quiz/opt/construction-construction.webp" },
         { id: "AGR", text: "شو بيحتاج الزرع عشان ينتج أكثر", image: "quiz/wheat.svg" }
       ]
     },
     {
       text: "أي يوم شغل بيناسبك أكثر؟",
       options: [
-        { id: "ENG", text: "تصلّح سيارة أو جهاز بالورشة", image: "fields/engineering/frames/work.webp" },
-        { id: "CON", text: "تاخذ قياسات بموقع بناء", image: "fields/construction/compass.webp" },
+        { id: "ENG", text: "تصلّح سيارة أو جهاز بالورشة", image: "quiz/opt/engineering-work.webp" },
+        { id: "CON", text: "تاخذ قياسات بموقع بناء", image: "quiz/opt/construction-compass.webp" },
         { id: "AGR", text: "تشرف على مزرعة", image: "quiz/barn.svg" }
       ]
     }
@@ -751,25 +751,25 @@ const QUIZ_DEEP = {
     {
       text: "مين بتحب تساعد أول؟",
       options: [
-        { id: "CARE", text: "طفل بأول يوم إله بالروضة", image: "fields/care/blocks.webp" },
-        { id: "HSC", text: "كبير سن بده مساعدة بيومه", image: "fields/health/frames/sit.webp" },
-        { id: "SPO", text: "شخص بده يرجّع لياقته", image: "fields/sport/frames/stand.webp" }
+        { id: "CARE", text: "طفل بأول يوم إله بالروضة", image: "quiz/opt/care-blocks.webp" },
+        { id: "HSC", text: "كبير سن بده مساعدة بيومه", image: "quiz/opt/health-sit.webp" },
+        { id: "SPO", text: "شخص بده يرجّع لياقته", image: "quiz/opt/sport-stand.webp" }
       ]
     },
     {
       text: "شو بيشدّك تعرفه أكثر؟",
       options: [
-        { id: "CARE", text: "كيف الطفل بيتعلّم من اللعب", image: "fields/health/toys.webp" },
-        { id: "HSC", text: "كيف نعتني بشخص مريض", image: "fields/care/stethoscope.webp" },
-        { id: "SPO", text: "كيف ينعمل برنامج تمارين وتغذية", image: "fields/sport/gear.webp" }
+        { id: "CARE", text: "كيف الطفل بيتعلّم من اللعب", image: "quiz/opt/health-toys.webp" },
+        { id: "HSC", text: "كيف نعتني بشخص مريض", image: "quiz/opt/care-stethoscope.webp" },
+        { id: "SPO", text: "كيف ينعمل برنامج تمارين وتغذية", image: "quiz/opt/sport-gear.webp" }
       ]
     },
     {
       text: "أي يوم شغل بيناسبك أكثر؟",
       options: [
-        { id: "CARE", text: "تجهّز نشاطات لصف روضة", image: "fields/care/frames/read.webp" },
-        { id: "HSC", text: "تتابع احتياجات الناس بمركز رعاية", image: "fields/health/wheelchair.webp" },
-        { id: "SPO", text: "تدرّب ناس بنادي رياضي", image: "fields/sport/stopwatch.webp" }
+        { id: "CARE", text: "تجهّز نشاطات لصف روضة", image: "quiz/opt/care-read.webp" },
+        { id: "HSC", text: "تتابع احتياجات الناس بمركز رعاية", image: "quiz/opt/health-wheelchair.webp" },
+        { id: "SPO", text: "تدرّب ناس بنادي رياضي", image: "quiz/opt/sport-stopwatch.webp" }
       ]
     }
   ],
@@ -777,25 +777,25 @@ const QUIZ_DEEP = {
     {
       text: "عندكم حفلة، شو بتستلم؟",
       options: [
-        { id: "ART", text: "تصمّم بطاقة الدعوة", image: "fields/art/sketchbook.webp" },
-        { id: "MEDIA", text: "تصوّرها وتعمل منها فيديو", image: "fields/media/camera.webp" },
-        { id: "BEA", text: "تعمل التسريحات والمكياج", image: "fields/beauty/makeup.webp" }
+        { id: "ART", text: "تصمّم بطاقة الدعوة", image: "quiz/opt/art-sketchbook.webp" },
+        { id: "MEDIA", text: "تصوّرها وتعمل منها فيديو", image: "quiz/opt/media-camera.webp" },
+        { id: "BEA", text: "تعمل التسريحات والمكياج", image: "quiz/opt/beauty-makeup.webp" }
       ]
     },
     {
       text: "شو بيشدّك تعرفه أكثر؟",
       options: [
-        { id: "ART", text: "كيف ينعمل شعار أو قطعة ملابس", image: "fields/art/shapes.webp" },
-        { id: "MEDIA", text: "كيف تحكي قصة بفيديو وصوت", image: "fields/media/editing.webp" },
-        { id: "BEA", text: "كيف تعتني بالشعر والبشرة صح", image: "fields/beauty/haircare.webp" }
+        { id: "ART", text: "كيف ينعمل شعار أو قطعة ملابس", image: "quiz/opt/art-shapes.webp" },
+        { id: "MEDIA", text: "كيف تحكي قصة بفيديو وصوت", image: "quiz/opt/media-editing.webp" },
+        { id: "BEA", text: "كيف تعتني بالشعر والبشرة صح", image: "quiz/opt/beauty-haircare.webp" }
       ]
     },
     {
       text: "أي يوم شغل بيناسبك أكثر؟",
       options: [
-        { id: "ART", text: "تصمّم إعلان أو واجهة موقع", image: "fields/media/tablet.webp" },
-        { id: "MEDIA", text: "تسجّل حلقة بودكاست وتمنتجها", image: "fields/media/mic.webp" },
-        { id: "BEA", text: "تغيّر ستايل زبون بالصالون", image: "fields/beauty/frames/brush.webp" }
+        { id: "ART", text: "تصمّم إعلان أو واجهة موقع", image: "quiz/opt/media-tablet.webp" },
+        { id: "MEDIA", text: "تسجّل حلقة بودكاست وتمنتجها", image: "quiz/opt/media-mic.webp" },
+        { id: "BEA", text: "تغيّر ستايل زبون بالصالون", image: "quiz/opt/beauty-brush.webp" }
       ]
     }
   ],
@@ -803,7 +803,7 @@ const QUIZ_DEEP = {
     {
       text: "بدكم تفتحوا فندق صغير، أي جزء بتستلم؟",
       options: [
-        { id: "BUS", text: "خطة المشروع والتسويق", image: "fields/business/chart.webp" },
+        { id: "BUS", text: "خطة المشروع والتسويق", image: "quiz/opt/business-chart.webp" },
         { id: "HOS", text: "استقبال الضيوف وخدمتهم", image: "quiz/bell.svg" },
         { id: "TOU", text: "رحلات الضيوف وجولاتهم", image: "quiz/suitcase.svg" }
       ]
@@ -811,7 +811,7 @@ const QUIZ_DEEP = {
     {
       text: "شو بيشدّك تعرفه أكثر؟",
       options: [
-        { id: "BUS", text: "كيف الفكرة بتصير مشروع بيربح", image: "fields/business/coins.webp" },
+        { id: "BUS", text: "كيف الفكرة بتصير مشروع بيربح", image: "quiz/opt/business-coins.webp" },
         { id: "HOS", text: "كيف ينْدار مطعم أو فندق", image: "quiz/cloche.svg" },
         { id: "TOU", text: "كيف تعرّف سائح على الأردن", image: "quiz/map.svg" }
       ]
@@ -819,8 +819,8 @@ const QUIZ_DEEP = {
     {
       text: "أي يوم شغل بيناسبك أكثر؟",
       options: [
-        { id: "BUS", text: "تسوّق لمنتج وتتابع مبيعاته", image: "fields/business/calculator.webp" },
-        { id: "HOS", text: "تتأكد إن كل ضيف مرتاح", image: "fields/health/armchair.webp" },
+        { id: "BUS", text: "تسوّق لمنتج وتتابع مبيعاته", image: "quiz/opt/business-calculator.webp" },
+        { id: "HOS", text: "تتأكد إن كل ضيف مرتاح", image: "quiz/opt/health-armchair.webp" },
         { id: "TOU", text: "ترتّب رحلة لمجموعة سياح", image: "hero/road.webp" }
       ]
     }
@@ -829,7 +829,7 @@ const QUIZ_DEEP = {
     {
       text: "طالعين رحلة مدرسية، شو بتستلم؟",
       options: [
-        { id: "SPO", text: "الألعاب والتحديات الرياضية", image: "fields/sport/medal.webp" },
+        { id: "SPO", text: "الألعاب والتحديات الرياضية", image: "quiz/opt/sport-medal.webp" },
         { id: "TOU", text: "الأماكن اللي بنزورها", image: "quiz/map.svg" },
         { id: "AGR", text: "نشاط زراعة الأشجار", image: "quiz/tree.svg" }
       ]
@@ -837,7 +837,7 @@ const QUIZ_DEEP = {
     {
       text: "شو بيشدّك تعرفه أكثر؟",
       options: [
-        { id: "SPO", text: "كيف الجسم بيصير أقوى", image: "fields/sport/frames/aim.webp" },
+        { id: "SPO", text: "كيف الجسم بيصير أقوى", image: "quiz/opt/sport-aim.webp" },
         { id: "TOU", text: "قصص الأماكن السياحية", image: "hero/mountains-near.webp" },
         { id: "AGR", text: "كيف تزرع وتربّي حيوانات", image: "quiz/sprout.svg" }
       ]
@@ -845,7 +845,7 @@ const QUIZ_DEEP = {
     {
       text: "أي يوم شغل بيناسبك أكثر؟",
       options: [
-        { id: "SPO", text: "تدرّب فريق رياضي", image: "fields/sport/frames/ready.webp" },
+        { id: "SPO", text: "تدرّب فريق رياضي", image: "quiz/opt/sport-ready.webp" },
         { id: "TOU", text: "تكون مرشد لمجموعة سياح", image: "quiz/suitcase.svg" },
         { id: "AGR", text: "تشتغل بين الزرع والحيوانات", image: "quiz/barn.svg" }
       ]
