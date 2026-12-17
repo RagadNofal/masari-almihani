@@ -1000,6 +1000,12 @@
       if (items.length) this.map.fitBounds(L.latLngBounds(items.map((s) => [s.lat, s.lng])).pad(0.25), { maxZoom: 15 });
     },
 
+    // من المحادثة: الخريطة ممكن تكون لسا عم تتحمّل، فبنستناها شوي
+    focusWhenReady(i, tries = 20) {
+      if (this.markers.length) this.focus(i);
+      else if (tries && !$("#finder-map").hidden) setTimeout(() => this.focusWhenReady(i, tries - 1), 250);
+    },
+
     focus(i) {
       const m = this.markers.find((x) => x.schoolIndex === i);
       if (!m) return;
@@ -1220,6 +1226,10 @@
     input: $("#chat-input"),
     greeted: false,
     busy: false,
+    asked: new Set(),   // الأسئلة اللي انسألت أو انعرضت، عشان ما تتكرر
+    place: "",          // القسم اللي انعرضت أسئلته آخر مرة
+    said: {},           // جملة القسم بتنحكى مرة وحدة
+    after: [],          // الأسئلة المكمّلة لآخر جواب
 
     init() {
       $("#chat-title").textContent = CHATBOT.title;
@@ -1238,7 +1248,10 @@
       });
       this.suggest.addEventListener("click", (e) => {
         const b = e.target.closest("button");
-        if (b) this.ask(b.dataset.q);
+        if (!b) return;
+        if (b.dataset.q) { this.ask(b.dataset.q); return; }
+        this.showSuggestions(this.pick(this.suggest.querySelectorAll("[data-q]").length)); // «غيّر الأسئلة»
+        this.suggest.querySelector(".chat-more").focus({ preventScroll: true });
       });
       this.log.addEventListener("click", (e) => {
         const b = e.target.closest("[data-action]");
@@ -1261,7 +1274,18 @@
       if (!this.greeted) {
         this.greeted = true;
         this.addMessage(CHATBOT.greeting, "bot");
-        this.showSuggestions(CHATBOT.suggestions);
+      }
+      // الأسئلة المقترحة حسب القسم اللي واقف عنده الزائر ونتيجته
+      const place = currentKey + (this.result() || "");
+      if (place !== this.place && !this.busy) {
+        this.place = place;
+        const line = (currentKey !== "result" || this.result()) && CHAT_PLACE_LINES[currentKey];
+        if (line && !this.said[place]) {
+          this.said[place] = true;
+          this.addMessage(line.replace("{f}", this.result() ? FIELDS[this.result()].name : ""), "bot");
+        }
+        this.after = [];
+        this.showSuggestions(this.pick(4));
       }
       // على الحاسوب نضع المؤشر في خانة الكتابة مباشرة (على الموبايل لا نفتح لوحة المفاتيح فجأة)
       if (window.matchMedia("(pointer: fine)").matches) this.input.focus();
@@ -1283,7 +1307,7 @@
           btn.textContent = a === "quiz" ? "ابدأ الاختبار"
             : a === "guide" ? "افتح دليل التخصصات"
             : a === "schools" ? "افتح مدارس سحاب"
-            : a.startsWith("schools:") ? "شوفها على الخريطة"
+            : a.startsWith("school") ? "شوفها على الخريطة"
             : "اعرف أكثر: " + FIELDS[a.split(":")[1]].name;
           row.appendChild(btn);
         });
@@ -1296,27 +1320,51 @@
 
     showSuggestions(list) {
       this.suggest.innerHTML = list.length
-        ? "<p>أسئلة مقترحة</p>" + list.map((q) => `<button type="button" data-q="${q}">${q} ${icon("chevron-left")}</button>`).join("")
+        ? `<div class="chat-suggest-head"><p>أسئلة مقترحة</p><button type="button" class="chat-more">${icon("refresh-cw")} غيّرها</button></div>` + list.map((q) => `<button type="button" data-q="${q}">${q} ${icon("chevron-left")}</button>`).join("")
         : "";
+      this.suggest.classList.toggle("is-grid", list === HELP_CHOOSE);
       refreshIcons();
+      this.showLast();
+    },
+
+    // نبيّن بداية آخر سؤال وجوابه كامل (الأسئلة المقترحة بتصغّر مساحة المحادثة)
+    showLast() {
+      const asked = [...this.log.querySelectorAll(".msg.user")].pop();
+      const last = this.log.lastElementChild;
+      if (!last) return;
+      const bottom = this.log.scrollHeight - this.log.clientHeight;
+      const from = asked && last.offsetHeight + asked.offsetHeight + 24 > this.log.clientHeight ? last : asked;
+      this.log.scrollTop = from ? Math.min(bottom, from.offsetTop - this.log.offsetTop - 8) : bottom;
+    },
+
+    result: () => (quiz.done ? computeResult().top : null),
+
+    // اختيار أسئلة ما انعرضت قبل: مكمّلة للجواب + من القسم الحالي + عامة
+    pick(n) {
+      const items = ChatBrain.suggest({ place: currentKey, result: this.result(), after: this.after, skip: this.asked, n });
+      items.forEach((q) => this.asked.add(q));
+      return items;
     },
 
     // سؤال الزائر ← «مُرشدة تكتب…» ← الجواب
     ask(question) {
       if (this.busy) return;
       this.busy = true;
+      this.asked.add(question);
       this.addMessage(question, "user");
       this.showSuggestions([]);
       const typing = this.addMessage("", "bot typing");
       typing.innerHTML = "<span></span><span></span><span></span>";
       typing.setAttribute("aria-label", "مُرشدة تكتب");
 
-      const answer = ChatBrain.reply(question);
+      const answer = ChatBrain.reply(question, { result: this.result() });
       const wait = reducedMotion ? 150 : Math.min(500 + answer.text.length * 6, 1400);
       setTimeout(() => {
         typing.remove();
         this.addMessage(answer.text, "bot", answer.actions || []);
-        this.showSuggestions(answer.next && answer.next.length ? answer.next : CHATBOT.suggestions.slice(0, 3));
+        this.after = answer.next || [];
+        // «بحب…»: كل الخيارات بتظهر سوا، وغير هيك 3 أسئلة متنوعة
+        this.showSuggestions(this.after === HELP_CHOOSE ? HELP_CHOOSE : this.pick(3));
         companion.react(false); // فرحة صغيرة من الشخصية مع كل جواب
         this.busy = false;
       }, wait);
@@ -1327,6 +1375,11 @@
       this.toggle(false);
       if (action === "quiz") { scrollToTarget("#quiz"); return; }
       if (action === "guide") { scrollToTarget("#btec"); return; }
+      if (action.startsWith("school:")) {
+        finder.select("", true);
+        scrollToTarget("#schools", () => finder.focusWhenReady(Number(action.split(":")[1])));
+        return;
+      }
       if (action.startsWith("schools")) { finder.select(action.split(":")[1] || "", true); scrollToTarget("#schools"); return; }
       const id = action.split(":")[1];
       scrollToTarget("#field-" + id, () => openDetails(id));

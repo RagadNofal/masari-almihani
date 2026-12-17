@@ -7,7 +7,9 @@
       و FIELD_INFO (knowledge.js) و SCHOOLS (schools.js)
    3) نتذكر آخر تخصص سُئل عنه، فسؤال مثل «طيب شو المهن؟» يُفهم
    4) وإلا نبحث في الأسئلة الجاهزة (CHATBOT.faq + EXTRA_FAQ)
-   5) وإذا لم نجد شيئًا نعتذر بلطف ونقترح أسئلة
+   5) وإذا لم نجد شيئًا نصلّح الأخطاء الإملائية البسيطة ونجرب مرة ثانية، وإلا نعتذر بلطف
+   6) suggest(): الأسئلة المقترحة حسب القسم ونتيجة الطالب، بدون تكرار اللي انسأل
+   قبل التخصصات نفحص: اسم مدرسة، أسئلة الطلاب اليومية (MORE_FAQ)، و«بحب…» – من chat-more.js
    ========================================================= */
 
 const ChatBrain = (function () {
@@ -16,6 +18,15 @@ const ChatBrain = (function () {
   const INFO = typeof FIELD_INFO !== "undefined" ? FIELD_INFO : {};
   const FAQ = CHATBOT.faq.concat(typeof EXTRA_FAQ !== "undefined" ? EXTRA_FAQ : []);
   let lastField = null; // آخر تخصص دار عنه الحديث
+  let misses = 0;       // كم مرة ما فهمنا (عشان تتغيّر صيغة الاعتذار)
+  const turns = new Map(); // آخر صيغة استخدمناها لكل جواب متعدد الصيغ
+
+  // القائمة بالدور (تبدأ من مكان عشوائي) عشان ما تتكرر نفس الجملة ورا بعض
+  function rotate(items) {
+    const i = turns.has(items) ? (turns.get(items) + 1) % items.length : Math.floor(Math.random() * items.length);
+    turns.set(items, i);
+    return items[i];
+  }
 
   /* ---------- توحيد الكتابة ---------- */
   function normalize(text) {
@@ -181,7 +192,7 @@ const ChatBrain = (function () {
   function schoolsAnswer(id, text, words) {
     const f = FIELDS[id];
     let all = SCHOOLS.filter((s) => s.fields.some((x) => x.id === id));
-    const next = [`شو بدرس طالب ${f.name}؟`, "أي تخصص بناسبني؟"];
+    const next = [`شو بدرس طالب ${f.name}؟`, all.length ? "شو أسأل المدرسة قبل ما أسجل؟" : "ساعديني أختار تخصص"];
     if (!all.length) {
       return {
         text: `تخصص ${f.name} مش متوفر حاليًا بمدارس لواء سحاب حسب خريطة وزارة التربية والتعليم.\nبتقدر تشوف مدارسه بباقي المديريات على خريطة الوزارة، أو تسأل المرشد التربوي.`,
@@ -205,15 +216,134 @@ const ChatBrain = (function () {
     return { text: `مدارس لواء سحاب اللي فيها ${f.name}:${note}\n${lines.join("\n")}`, actions: ["schools:" + id], next };
   }
 
-  /* ---------- الرد على سؤال الزائر ---------- */
-  function reply(question) {
-    const text = normalize(question);
+  const countText = (n) => (n === 1 ? "مدرسة وحدة" : n === 2 ? "مدرستين" : n + " مدارس");
+
+  /* ---------- سؤال عن مدرسة باسمها، أو عن مدارس البنات / البنين ---------- */
+  function schoolByName(i) {
+    const s = SCHOOLS[i];
+    lastField = null;
+    const names = s.fields.map((x) => FIELDS[x.id].name);
+    return {
+      text: `${s.name} (مدرسة ${s.gender === "f" ? "طالبات" : "طلاب"}) فيها:\n${list(s.fields.map((x) => FIELDS[x.id].name + (x.sections > 1 ? ` (${x.sections === 2 ? "شعبتين" : x.sections + " شعب"})` : "") + (x.isNew ? " (تخصص جديد)" : "")))}`,
+      actions: ["school:" + i],
+      next: [`شو بدرس طالب ${names[0]}؟`, names[1] ? `شو مهن ${names[1]}؟` : `شو مهن ${names[0]}؟`, "شو أسأل المدرسة قبل ما أسجل؟"]
+    };
+  }
+
+  function schoolsOf(g, best) {
+    const items = SCHOOLS.filter((s) => s.gender === g);
+    lastField = null;
+    return {
+      text: `${best ? `ما في تخصص للبنات وتخصص للشباب؛ الأحسن هو اللي بيشبهك 💜 وهاي ` : ""}مدارس ${g === "f" ? "البنات" : "البنين"} بلواء سحاب اللي فيها BTEC (${items.length}):\n${list(items.map((s) => `${s.name}: ${s.fields.map((x) => FIELDS[x.id].name).join("، ")}`))}`,
+      actions: ["schools"],
+      next: [g === "f" ? "شو تخصصات أم عمارة؟" : "شو تخصصات سحاب الصناعية؟", "شو أسأل المدرسة قبل ما أسجل؟", "ساعديني أختار تخصص"]
+    };
+  }
+
+  /* ---------- «بحب…» ← تخصصات قريبة ---------- */
+  function interestAnswer(text, words) {
+    if (/(^| )(ما|مش|مو) ب(حب|هتم)/.test(text)) return bestFaq(MORE_FAQ, "ساعديني اختار", ["ساعديني", "اختار"]);
+    if (!has(text, words, ["بحب", "هوايتي", "بستمتع", "مهتم", "مهتمه", "شاطر", "شاطره"])) return null;
+    const hit = CHAT_INTERESTS.find((x) => has(text, words, x.words));
+    if (!hit) return null;
+    lastField = hit.fields[0];
+    const name = (id) => FIELDS[id].name;
+    const lines = hit.fields.map((id) => `${name(id)}: ${FIELDS[id].description}${sahabCount(id) ? "" : " (مش متوفر حاليًا بسحاب)"}`);
+    return {
+      text: `${hit.fields.length > 1 ? "في تخصصين قراب من هالإشي" : "في تخصص قريب من هالإشي"} 👌\n${list(lines)}\n${hit.why}`,
+      actions: hit.fields.map((id) => "field:" + id).concat(["quiz"]),
+      next: (hit.fields[1] ? [`شو الفرق بين ${name(hit.fields[0])} و${name(hit.fields[1])}؟`] : [])
+        .concat([`شو مهن ${name(hit.fields[0])}؟`, sahabCount(hit.fields[0]) ? `وين بدرس ${name(hit.fields[0])} بسحاب؟` : `شو بدرس طالب ${name(hit.fields[0])}؟`])
+    };
+  }
+
+  /* ---------- مقارنة بين تخصصين ---------- */
+  function compare(a, b) {
+    lastField = null;
+    const part = (id) => `${FIELDS[id].name}\n${FIELDS[id].description}\n• من المهن: ${((INFO[id] || {}).jobs || FIELDS[id].jobs).slice(0, 3).join("، ")}\n• بسحاب: ${sahabCount(id) ? countText(sahabCount(id)) : "مش متوفر حاليًا"}`;
+    return {
+      text: `${part(a)}\n\n${part(b)}`,
+      actions: ["field:" + a, "field:" + b],
+      next: [`شو بدرس طالب ${FIELDS[a].name}؟`, `شو بدرس طالب ${FIELDS[b].name}؟`, "ساعديني أختار تخصص"]
+    };
+  }
+
+  // أفضل سؤال جاهز: صاحب أكثر كلمات متطابقة
+  function bestFaq(items, text, words) {
+    let best = null, bestScore = 0;
+    items.forEach((item) => {
+      const score = item.keywords.reduce((sum, kw) => {
+        if (!contains(text, words, kw)) return sum;
+        const k = normalize(kw);
+        return sum + (k.includes(" ") ? 2 : k.length > 5 ? 1.5 : 1);
+      }, 0);
+      if (score > bestScore) { best = item; bestScore = score; }
+    });
+    if (!best) return null;
+    lastField = null; // سؤال عام: ننسى التخصص السابق
+    const answer = best.facts ? "هل بتعرف؟ 💡\n" + rotate(CHAT_FACTS) : Array.isArray(best.answer) ? rotate(best.answer) : best.answer;
+    return { text: answer, actions: best.actions || [], next: best.next || [] };
+  }
+
+  /* ---------- الأخطاء الإملائية البسيطة: حرف ناقص أو زايد أو مبدّل ---------- */
+  let vocab = null;
+  function oneEdit(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  function words5() { // كلمات نعرفها (5 أحرف أو أكثر)
+    if (!vocab) {
+      vocab = new Set();
+      const add = (kws) => kws.forEach((k) => normalize(k).split(" ").forEach((w) => { if (w.length >= 5) vocab.add(w); }));
+      Object.values(FIELD_WORDS).forEach(add);
+      ASPECTS.forEach(([, kws]) => add(kws));
+      FAQ.concat(MORE_FAQ).forEach((x) => add(x.keywords));
+      SCHOOL_NAMES.forEach(add);
+    }
+    return vocab;
+  }
+  function fixTypos(text) {
+    words5();
+    return text.split(" ").map((w) => {
+      const pre = (w.match(/^(وال|بال|لل|ال)/) || [""])[0];
+      const core = w.slice(pre.length);
+      if (core.length < 5 || vocab.has(core) || vocab.has(w)) return w;
+      const fixed = [...vocab].find((v) => oneEdit(core, v)) || [...vocab].find((v) => oneEdit(w, v));
+      return fixed ? (oneEdit(core, fixed) ? pre : "") + fixed : w;
+    }).join(" ");
+  }
+
+  /* ---------- الرد على سؤال الزائر ----------
+     ctx.result: رمز تخصص نتيجة الاختبار إن وُجدت (عشان نفهم «تخصصي» و«نتيجتي») */
+  function reply(question, ctx = {}) {
+    let text = normalize(question);
+    text = text.split(" ").map((w) => (/.{3}ا$/.test(w) && words5().has(w.replace(/^(وال|بال|لل|ال)/, "").replace(/ا$/, "ه")) ? w.replace(/ا$/, "ه") : w)).join(" "); // «هندسا» ← «هندسة»
+    let answer = text && understand(text, ctx);
+    if (text && !answer) {
+      const fixed = fixTypos(text);
+      if (fixed !== text) answer = understand(fixed, ctx);
+    }
+    if (answer) { misses = 0; return answer; }
+    return { text: CHAT_FALLBACKS[misses++ % CHAT_FALLBACKS.length], actions: [], next: [], missed: true };
+  }
+
+  function understand(text, ctx) {
     const words = text.split(" ");
-    if (!text) return { text: CHATBOT.fallback, next: CHATBOT.suggestions };
+
+    // 0) أسئلة الطلاب اليومية، ثم أسماء المدارس، ثم «بحب…»
+    const daily = bestFaq(MORE_FAQ, text, words);
+    if (daily) return daily;
+    const school = SCHOOL_NAMES.findIndex((names) => has(text, words, names));
+    if (school >= 0) return schoolByName(school);
+    const liked = interestAnswer(text, words);
+    if (liked) return liked;
 
     // 1) هل ذكر تخصصًا؟
     // أسئلة عن «الحقول الأكاديمية» أو «المواد المشتركة» ليست عن تخصص BTEC بعينه
-    const generic = has(text, words, ["حقل", "حقول", "مواد مشتركه", "المواد المشتركه", "مواد ثقافيه"]);
+    const generic = has(text, words, ["حقل", "حقول", "مواد مشتركه", "المواد المشتركه", "مواد ثقافيه", "اسجل", "تسجيل", "شروط الالتحاق"]);
     let fields = generic ? [] : FIELD_ORDER.filter((id) => FIELD_WORDS[id] && FIELD_WORDS[id].some((w) => contains(text, words, w)));
     // «الرياضات الإلكترونية» أدق من «الرياضة»، و«الرعاية الصحية والاجتماعية» أدق من «الطفولة»
     if (fields.includes("ESP")) fields = fields.filter((id) => id !== "SPO");
@@ -223,15 +353,18 @@ const ChatBrain = (function () {
     // «تكنولوجيا» وحدها قد تأتي ضمن «تكنولوجيا المركبات» أو «الرياضات الإلكترونية وتقنياتها»
     if (fields.includes("IT") && fields.length > 1 && !has(text, words, FIELD_WORDS.IT.filter((w) => w !== "تكنولوجيا"))) fields = fields.filter((id) => id !== "IT");
     const aspect = (ASPECTS.find(([, kws]) => kws.some((w) => contains(text, words, w))) || [])[0];
+    // «وين بدرس تخصصي؟» بعد الاختبار: نقصد تخصص نتيجته
+    if (!fields.length && ctx.result && has(text, words, ["تخصصي", "نتيجتي"])) fields = [ctx.result];
 
-    if (fields.length >= 2 && !aspect) {
-      // مقارنة بين تخصصين
-      lastField = fields[0];
-      return {
-        text: fields.slice(0, 2).map((id) => `${FIELDS[id].name}:\n${FIELDS[id].description}`).join("\n\n"),
-        actions: fields.slice(0, 2).map((id) => "field:" + id),
-        next: ["أي تخصص بناسبني؟"]
-      };
+    const comparing = has(text, words, ["فرق", "قارن", "قارني", "مقارنه", "ولا", "احسن", "افضل"]);
+    if (fields.includes("MEDIA") && fields.includes("ART") && contains(text, words, "فرق")) return bestFaq(FAQ, normalize("فرق بين الوسائط"), []);
+    if (fields.length >= 2 && (!aspect || comparing)) return compare(fields[0], fields[1]);
+
+    // مدارس البنات أو البنين بدون ذكر تخصص
+    if (!fields.length && has(text, words, ["مدارس", "مدرسه", "تخصص", "تخصصات"])) {
+      const girls = has(text, words, ["بنات", "طالبات", "بنت"]);
+      const boys = has(text, words, ["بنين", "شباب", "ولاد", "اولاد"]);
+      if (girls !== boys) return schoolsOf(girls ? "f" : "m", !has(text, words, ["مدارس", "مدرسه"]));
     }
     if (fields.length) return fieldAnswer(fields[0], aspect, text, words);
 
@@ -241,24 +374,26 @@ const ChatBrain = (function () {
       return fieldAnswer(lastField, aspect, text, words);
     }
 
-    // 3) البحث في الأسئلة الجاهزة: الجواب صاحب أكثر كلمات متطابقة
-    let best = null, bestScore = 0;
-    FAQ.forEach((item) => {
-      const score = item.keywords.reduce((sum, kw) => {
-        if (!contains(text, words, kw)) return sum;
-        const k = normalize(kw);
-        return sum + (k.includes(" ") ? 2 : k.length > 5 ? 1.5 : 1);
-      }, 0);
-      if (score > bestScore) { best = item; bestScore = score; }
-    });
-    if (best) lastField = null; // سؤال عام: ننسى التخصص السابق
-    if (best) return { text: best.answer, actions: best.actions || [], next: best.next || [] };
-
-    // 4) لم نفهم السؤال
-    return { text: CHATBOT.fallback, actions: [], next: CHATBOT.suggestions };
+    // 3) البحث في الأسئلة الجاهزة
+    return bestFaq(FAQ, text, words);
   }
 
-  return { reply, normalize, reset: () => { lastField = null; } };
+  /* ---------- الأسئلة المقترحة ----------
+     place: القسم الحالي | result: تخصص النتيجة | after: أسئلة مرتبطة بآخر جواب
+     skip: أسئلة انسألت أو انعرضت | n: العدد */
+  const shuffled = (items) => items.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  function suggest({ place = "home", result = null, after = [], skip = new Set(), n = 3 } = {}) {
+    const fill = (items) => (result ? items.map((q) => q.replace("{f}", FIELDS[result].name)) : items.filter((q) => !q.includes("{f}")))
+      .filter((q) => !result || sahabCount(result) || !q.startsWith("وين بدرس " + FIELDS[result].name));
+    const here = shuffled(fill((result && place !== "schools" ? CHAT_PLACES.result : []).concat(CHAT_PLACES[place === "field" ? "btec" : place] || [])));
+    // بعد الجواب: سؤالين مكمّلين له + سؤال من موضوع جديد
+    const pool = after.slice(0, Math.max(1, n - 1)).concat(here, shuffled(CHAT_PLACES.general), after);
+    const unique = [...new Set(pool)];
+    const fresh = unique.filter((q) => !skip.has(q));
+    return (fresh.length >= n ? fresh : fresh.concat(unique.filter((q) => skip.has(q)))).slice(0, n);
+  }
+
+  return { reply, suggest, normalize, reset: () => { lastField = null; misses = 0; } };
 })();
 
 // للتجربة من الطرفية (Node.js) فقط، لا يؤثر على الموقع
