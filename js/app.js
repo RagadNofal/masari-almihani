@@ -1157,8 +1157,12 @@
     // على الموبايل تنزل مُرشدة وقت الأسئلة عشان ما تغطي الخيارات (CSS: .is-tucked)
     const tucked = key === "quiz" || key === "btec";
     companion.el.classList.toggle("is-tucked", tucked);
+    // بقسم المدارس تنزل كمان، ويظهر بدلها زر محادثة صغير على اليمين بعيد عن أزرار «الموقع» (CSS: .is-mini)
+    const mini = key === "schools";
+    companion.el.classList.toggle("is-mini", mini);
+    chat.fab.classList.toggle("is-on", mini);
     companion.el.classList.remove("is-away");
-    companion.sprite.sleep(tucked && window.matchMedia("(max-width: 639px)").matches);
+    companion.sprite.sleep((tucked && window.matchMedia("(max-width: 639px)").matches) || (mini && window.matchMedia("(max-width: 1439px)").matches));
 
     $$(".topnav a").forEach((a) => {
       const target = a.getAttribute("href").slice(1);
@@ -1209,6 +1213,7 @@
      ========================================================= */
   const chat = {
     el: $("#chat"),
+    fab: $("#chat-fab"),
     log: $("#chat-log"),
     suggest: $("#chat-suggest"),
     form: $("#chat-form"),
@@ -1222,6 +1227,7 @@
       this.input.placeholder = CHATBOT.placeholder;
 
       companion.btn.addEventListener("click", () => this.toggle());
+      this.fab.addEventListener("click", () => this.toggle());
       $("#chat-close").addEventListener("click", () => this.toggle(false));
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !this.el.hidden) this.toggle(false); });
 
@@ -1243,11 +1249,11 @@
     toggle(open = this.el.hidden) {
       this.el.hidden = !open;
       document.body.classList.toggle("chat-open", open);
-      companion.btn.setAttribute("aria-expanded", String(open));
+      [companion.btn, this.fab].forEach((b) => b.setAttribute("aria-expanded", String(open)));
       if (!open) {
         // ترجع كبيرة إذا كنا ما زلنا في أعلى الرئيسية
         if (currentKey === "home" && window.scrollY < 40) companion.setBig(true);
-        companion.btn.focus({ preventScroll: true });
+        (this.fab.getClientRects().length ? this.fab : companion.btn).focus({ preventScroll: true }); // الزر الظاهر منهم
         return;
       }
       companion.setBig(false); // تصغر حتى تظهر المحادثة بجانبها

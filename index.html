@@ -22,7 +22,7 @@
 
   <!-- صورة الشخصية الأولى تُحمَّل مبكرًا لأنها في أول شاشة -->
   <link rel="preload" as="image" href="assets/mascot/murshida.webp">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
   <a class="skip-link" href="#quiz">تخطَّ إلى الاختبار</a>
@@ -196,6 +196,12 @@
     </button>
   </div>
 
+  <!-- زر المحادثة الصغير: بيظهر بقسم المدارس لما تنزل مُرشدة عشان ما تغطي أزرار «الموقع» -->
+  <button class="chat-fab" id="chat-fab" type="button" aria-label="اسأل مُرشدة: افتح المحادثة" aria-controls="chat" aria-expanded="false">
+    <span class="chat-fab-face"><img src="assets/mascot/murshida.webp" alt="" width="566" height="900"></span>
+    <span class="chat-badge" aria-hidden="true"><i data-lucide="message-circle"></i></span>
+  </button>
+
   <!-- ================= المحادثة مع «مُرشدة» (Chatbot) ================= -->
   <section class="chat" id="chat" role="dialog" aria-labelledby="chat-title" hidden>
     <header class="chat-head">
@@ -223,12 +229,12 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
   <!-- ملفات الموقع -->
-  <script src="js/data.js?v=11" defer></script>
-  <script src="js/schools.js?v=11" defer></script>
-  <script src="js/knowledge.js?v=11" defer></script>
-  <script src="js/scenes.js?v=11" defer></script>
-  <script src="js/chatbot.js?v=11" defer></script>
-  <script src="js/card.js?v=11" defer></script>
-  <script src="js/app.js?v=11" defer></script>
+  <script src="js/data.js?v=12" defer></script>
+  <script src="js/schools.js?v=12" defer></script>
+  <script src="js/knowledge.js?v=12" defer></script>
+  <script src="js/scenes.js?v=12" defer></script>
+  <script src="js/chatbot.js?v=12" defer></script>
+  <script src="js/card.js?v=12" defer></script>
+  <script src="js/app.js?v=12" defer></script>
 </body>
 </html>
