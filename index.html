@@ -22,7 +22,7 @@
 
   <!-- صورة الشخصية الأولى تُحمَّل مبكرًا لأنها في أول شاشة -->
   <link rel="preload" as="image" href="assets/mascot/murshida.webp">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <a class="skip-link" href="#quiz">تخطَّ إلى الاختبار</a>
@@ -145,32 +145,45 @@
       <div class="story-inner">
         <p class="section-kicker" data-reveal>مديرية التربية والتعليم للواء سحاب</p>
         <h2 class="section-title" id="schools-title" data-split>وين بدرس تخصصي؟</h2>
-        <p class="glass schools-intro" id="schools-intro" data-reveal></p>
+        <p class="schools-intro" id="schools-intro" data-reveal></p>
 
-        <div class="finder glass" data-reveal>
-          <p class="finder-label">اختار التخصص</p>
-          <div class="finder-fields" id="finder-fields" role="group" aria-label="اختار التخصص"></div>
-          <div class="finder-gender" id="finder-gender" role="group" aria-label="نوع المدرسة">
-            <button type="button" data-gender="all" aria-pressed="true">الكل</button>
-            <button type="button" data-gender="f" aria-pressed="false">مدارس طالبات</button>
-            <button type="button" data-gender="m" aria-pressed="false">مدارس طلاب</button>
+        <div class="finder-top" data-reveal>
+          <div class="finder glass">
+            <p class="finder-label">اختار التخصص</p>
+            <div class="finder-fields" id="finder-fields" role="group" aria-label="اختار التخصص"></div>
+            <div class="finder-gender" id="finder-gender" role="group" aria-label="نوع المدرسة">
+              <button type="button" data-gender="all" aria-pressed="true">الكل</button>
+              <button type="button" data-gender="f" aria-pressed="false">مدارس طالبات</button>
+              <button type="button" data-gender="m" aria-pressed="false">مدارس طلاب</button>
+            </div>
           </div>
+          <div class="finder-map" id="finder-map" aria-label="خريطة مدارس سحاب"></div>
         </div>
 
         <p class="finder-count" id="finder-count" role="status" aria-live="polite"></p>
-        <div class="finder-results">
-          <div class="finder-map" id="finder-map" aria-label="خريطة مدارس سحاب"></div>
-          <ol class="finder-list" id="finder-list"></ol>
-        </div>
+        <ol class="finder-list" id="finder-list"></ol>
         <div class="finder-notes">
           <div class="fn-box" id="finder-missing"></div>
         </div>
       </div>
-      <!-- سطر الشكر في آخر الموقع (النص من SITE في data.js) -->
-      <p class="site-credit" id="site-credit"></p>
+    </section>
+
+    <!-- ================= 6) ختام الرحلة: الطريق بيوصل لقمة الجبل ================= -->
+    <section class="story finish" id="finish" data-mascot="finish" aria-labelledby="finish-title">
+      <div class="finish-scene" aria-hidden="true">
+        <img class="finish-hills" src="assets/hero/mountains-near.webp" alt="" width="1672" height="923" loading="lazy">
+        <img class="finish-path" src="assets/hero/path-up.svg" alt="" width="1672" height="923" loading="lazy">
+        <svg class="finish-flag" viewBox="0 0 60 84"><path d="M8 82V5" stroke="#FFF3E2" stroke-width="4.5" stroke-linecap="round"/><path class="flag-cloth" d="M10 6c14-7 24 7 44 0-5 8-5 14 0 24-20 7-30-7-44 0z" fill="#E9B44C"/></svg>
+      </div>
+      <div class="story-inner">
+        <div class="finish-text" id="finish-content"></div>
+      </div>
     </section>
 
   </main>
+
+  <!-- سطر الشكر في آخر الموقع (النص من SITE في data.js) -->
+  <footer class="site-foot"><img src="assets/logo.webp" alt="" width="66" height="70" loading="lazy"><p id="site-credit"></p></footer>
 
   <!-- ================= الشخصية المرافقة «مُرشدة» ================= -->
   <!-- مُرشدة واحدة ثابتة أسفل الشاشة طوال الرحلة: كبيرة في الرئيسية ثم تصغر -->
@@ -210,12 +223,12 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
   <!-- ملفات الموقع -->
-  <script src="js/data.js?v=10" defer></script>
-  <script src="js/schools.js?v=10" defer></script>
-  <script src="js/knowledge.js?v=10" defer></script>
-  <script src="js/scenes.js?v=10" defer></script>
-  <script src="js/chatbot.js?v=10" defer></script>
-  <script src="js/card.js?v=10" defer></script>
-  <script src="js/app.js?v=10" defer></script>
+  <script src="js/data.js?v=11" defer></script>
+  <script src="js/schools.js?v=11" defer></script>
+  <script src="js/knowledge.js?v=11" defer></script>
+  <script src="js/scenes.js?v=11" defer></script>
+  <script src="js/chatbot.js?v=11" defer></script>
+  <script src="js/card.js?v=11" defer></script>
+  <script src="js/app.js?v=11" defer></script>
 </body>
 </html>

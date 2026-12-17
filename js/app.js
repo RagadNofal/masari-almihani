@@ -637,10 +637,25 @@
     }
   }
 
+  // ختام الرحلة: الكلام والزر حسب نتيجة الطالب إن وُجدت
+  function renderFinish() {
+    const f = quiz.done ? FIELDS[computeResult().top] : null;
+    const share = "https://wa.me/?text=" + encodeURIComponent(`جرّب مساري المهني واكتشف تخصص BTEC الأنسب إلك: ${siteUrl()}`);
+    $("#finish-content").innerHTML = `
+      <h2 class="section-title" id="finish-title">مسارك بيبدأ من هون</h2>
+      <p>${f ? `طلعلك <strong>${f.name}</strong>. احكي مع أهلك ومعلمينك${schoolsCount(f.id) ? "، واسأل المدرسة اللي بتدرّسه" : " عنه"}.` : "6 أسئلة بالصور، وبتعرف تخصص BTEC الأنسب إلك ووين بتدرسه."}</p>
+      <div class="finish-actions">
+        <a class="btn btn-primary" href="${f ? "#result" : "#quiz"}" data-scroll>${f ? `${icon("arrow-up")} ارجع لنتيجتي` : `ابدأ الاختبار ${icon("arrow-left")}`}</a>
+        <a class="btn btn-outline" href="${share}" target="_blank" rel="noopener">${icon("share-2")} شارك الموقع</a>
+      </div>`;
+    refreshIcons();
+  }
+
   function finishQuiz() {
     quiz.done = true;
     updateTrack();
     renderResult();
+    renderFinish();
     scrollToTarget("#result", () => {
       $("#result").classList.add("is-shown");
       currentKey = "result";
@@ -658,6 +673,7 @@
   function retakeQuiz() {
     resetQuiz();
     renderQuestion(0);
+    renderFinish();
     scrollToTarget("#quiz", () => {
       $("#result").hidden = true;
       resultTriggers.forEach((t) => t.kill());
@@ -925,17 +941,16 @@
         ? `${items.length > 2 ? items.length + " مدارس" : items.length === 2 ? "مدرستان" : "مدرسة واحدة"}${f ? " فيها " + f.name : ""}`
         : "ما في مدارس بهاد الاختيار، جرّب تغيّر الفلتر";
       $("#finder-list").innerHTML = items.map((s, n) => `
-        <li class="school-card glass" data-school="${s.i}">
-          <span class="school-num" aria-hidden="true">${n + 1}</span>
+        <li class="school-card" data-school="${s.i}">
+          <div class="school-side"><span class="school-num" aria-hidden="true">${n + 1}</span>${s.gender === "f" ? "طالبات" : "طلاب"}</div>
           <div class="school-body">
             <h3><button type="button" class="school-name" aria-label="${s.name}: اعرضها على الخريطة">${s.name}</button></h3>
-            <p class="school-meta">${icon(s.gender === "f" ? "user-round" : "user")} ${s.gender === "f" ? "مدرسة طالبات" : "مدرسة طلاب"}</p>
             <ul class="school-fields">
               ${s.fields.map((x) => `<li class="${x.id === this.field ? "is-match" : ""}" style="${fieldStyle(FIELDS[x.id])}">
-                ${FIELDS[x.id].name}${x.isNew ? ' <em>مستحدث</em>' : ""}${x.sections ? ` <small>(${x.sections} ${x.sections > 2 ? "شعب" : x.sections === 2 ? "شعبتان" : "شعبة"})</small>` : ""}</li>`).join("")}
+                ${FIELDS[x.id].name}${x.sections > 1 ? ` <small>(${x.sections === 2 ? "شعبتين" : x.sections + " شعب"})</small>` : ""}${x.isNew ? " <em>جديد</em>" : ""}</li>`).join("")}
             </ul>
-            <a class="school-map" href="${s.map}" target="_blank" rel="noopener">${icon("map-pin")} الموقع على خرائط Google</a>
           </div>
+          <a class="school-map" href="${s.map}" target="_blank" rel="noopener" aria-label="موقع ${s.name} على خرائط Google">${icon("map-pin")}<span>الموقع</span></a>
         </li>`).join("");
       refreshIcons();
       this.drawMarkers(items);
@@ -1118,6 +1133,11 @@
     $$("section.story").forEach((s) => { if (s.id !== "result" && s.id !== "home") setupSection(s); });
     setupReveal(document);
     setupSplit(document);
+
+    // الختام: الطريق بيطلع مع السكرول لحد القمة، وبعدها بيرتفع العلم
+    gsap.timeline({ scrollTrigger: { trigger: "#finish", start: "top 45%", end: "bottom bottom", scrub: .6 } })
+      .fromTo(".finish-path", { clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)", ease: "none", duration: 1 })
+      .fromTo(".finish-flag", { scaleY: 0 }, { scaleY: 1, ease: "back.out(2)", duration: .16 }, .86);
 
     // شريط تقدّم الرحلة
     gsap.to("#journey-fill", { scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: .3 } });
@@ -1319,7 +1339,8 @@
     renderQuestion(0);
     renderGuide();
     finder.init();
-    $("#site-credit").innerHTML = `من عمل طالبات تخصص تكنولوجيا المعلومات BTEC<br>${SITE.school}<br>بإشراف المعلمة <strong>${SITE.teacher}</strong> 💜`;
+    renderFinish();
+    $("#site-credit").innerHTML = `من عمل طالبات تخصص تكنولوجيا المعلومات BTEC<br>${SITE.school}<br>بإشراف المعلمة <strong>${SITE.teacher}</strong>&nbsp;💜`;
     refreshIcons();
 
     // روابط التنقل داخل الصفحة
