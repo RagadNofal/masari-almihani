@@ -1232,6 +1232,7 @@
     place: "",          // القسم اللي انعرضت أسئلته آخر مرة
     said: {},           // جملة القسم بتنحكى مرة وحدة
     after: [],          // الأسئلة المكمّلة لآخر جواب
+    folded: false,      // الزائر خبّى الأسئلة المقترحة؟ (بنحترم اختياره لحد ما يرجّعها)
 
     init() {
       $("#chat-title").textContent = CHATBOT.title;
@@ -1252,6 +1253,12 @@
         const b = e.target.closest("button");
         if (!b) return;
         if (b.dataset.q) { this.ask(b.dataset.q); return; }
+        if (b.classList.contains("chat-fold")) { // إخفاء / إظهار الأسئلة عشان تبين المحادثة أكثر
+          this.folded = !this.folded;
+          this.foldSuggestions();
+          b.focus({ preventScroll: true });
+          return;
+        }
         this.showSuggestions(this.pick(this.suggest.querySelectorAll("[data-q]").length)); // «غيّر الأسئلة»
         this.suggest.querySelector(".chat-more").focus({ preventScroll: true });
       });
@@ -1323,10 +1330,24 @@
 
     showSuggestions(list) {
       this.suggest.innerHTML = list.length
-        ? `<div class="chat-suggest-head"><p>أسئلة مقترحة</p><button type="button" class="chat-more">${icon("refresh-cw")} غيّرها</button></div>` + list.map((q) => `<button type="button" data-q="${q}">${q} ${icon("chevron-left")}</button>`).join("")
+        ? `<div class="chat-suggest-head"><p id="chat-suggest-title">أسئلة مقترحة</p>
+            <button type="button" class="chat-more">${icon("refresh-cw")} غيّرها</button>
+            <button type="button" class="chat-fold" aria-controls="chat-suggest-list">${icon("chevron-down")}<span></span></button></div>
+          <div class="chat-suggest-list${list === HELP_CHOOSE ? " is-grid" : ""}" id="chat-suggest-list" role="group" aria-labelledby="chat-suggest-title">
+            ${list.map((q) => `<button type="button" data-q="${q}">${q} ${icon("chevron-left")}</button>`).join("")}</div>`
         : "";
-      this.suggest.classList.toggle("is-grid", list === HELP_CHOOSE);
       refreshIcons();
+      this.foldSuggestions();
+    },
+
+    foldSuggestions() {
+      const fold = this.suggest.querySelector(".chat-fold");
+      this.suggest.classList.toggle("is-folded", this.folded);
+      if (fold) {
+        fold.setAttribute("aria-expanded", String(!this.folded));
+        fold.querySelector("span").textContent = this.folded ? "إظهار" : "إخفاء";
+        fold.setAttribute("aria-label", this.folded ? "إظهار الأسئلة المقترحة" : "إخفاء الأسئلة المقترحة");
+      }
       this.showLast();
     },
 
